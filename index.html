@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17123a">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Сад Лунной Лисы</title>
+<!--
+  «Сад Лунной Лисы» — сказочная игра «три в ряд».
+  Один файл: HTML + CSS + JavaScript. Вся графика — SVG, Canvas и CSS.
+
+  ЯНДЕКС ИГРЫ: раскомментируйте строку с SDK ниже и код в разделе «3. РЕКЛАМА И SDK».
+  Важно: модерация Яндекс Игр не любит внешние запросы. Перед публикацией
+  скачайте шрифты Comfortaa и Marck Script в архив игры и подключите их через @font-face.
+-->
+<!-- <script src="/sdk.js"></script> -->
+<script src="vendor/vk-bridge.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=Marck+Script&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   ОБЩИЕ СТИЛИ И ПАЛИТРА
+   ========================================================= */
+:root{
+  --night:#17123a; --ink:#3a2760; --lav:#cbb8ff; --peach:#ffc9ad; --mint:#a9f1da;
+  --rose:#f7b6cb; --gold:#f6d38d; --rg:#eab3a3;
+  --text:#fff7fb; --muted:rgba(255,247,251,.74);
+  --glass:rgba(255,255,255,.12); --glass-hi:rgba(255,255,255,.2); --stroke:rgba(255,255,255,.28);
+  --shadow:0 10px 30px rgba(8,4,36,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--night);color:var(--text);
+  font-family:'Comfortaa',system-ui,sans-serif;-webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border:none}
+#bgGrad{position:fixed;inset:0}
+#bg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#app{position:fixed;inset:0;max-width:480px;margin:0 auto}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.screen.active{display:flex;animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.demo .screen.active,.demo .card,.demo .dlg-portrait.in{animation:none!important}
+.glass{background:var(--glass);border:1px solid var(--stroke);-webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);border-radius:18px;box-shadow:var(--shadow)}
+.ic{width:22px;height:22px;display:block;flex:none}
+
+/* ---------- Кнопки ---------- */
+.btn{position:relative;border-radius:999px;padding:14px 26px;font-weight:700;font-size:17px;color:var(--ink);
+  background:linear-gradient(180deg,#fff3f8 0%,#ffd0e2 50%,#f3a9c7 100%);
+  box-shadow:0 5px 0 #c27896,0 10px 22px rgba(10,4,40,.35),inset 0 2px 0 rgba(255,255,255,.9);
+  transition:transform .08s,box-shadow .08s;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:150px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c27896,0 6px 14px rgba(10,4,40,.35),inset 0 2px 0 rgba(255,255,255,.9)}
+.btn.mint{background:linear-gradient(180deg,#f2fffa,#c2f4e2 50%,#86dcc0);box-shadow:0 5px 0 #4fa98c,0 10px 22px rgba(10,4,40,.35),inset 0 2px 0 #fff}
+.btn.gold{background:linear-gradient(180deg,#fffbe8,#ffe3a1 50%,#f3c46b);box-shadow:0 5px 0 #c08f35,0 10px 22px rgba(10,4,40,.35),inset 0 2px 0 #fff}
+.btn.ghost{background:rgba(255,255,255,.14);color:var(--text);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.btn.ghost:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn.big{font-size:22px;padding:18px 52px}
+.btn .ic{width:20px;height:20px}
+.icon-btn{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text);
+  background:var(--glass);border:1px solid var(--stroke);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:var(--shadow);flex:none;position:relative;transition:transform .1s}
+.icon-btn:active{transform:scale(.92)}
+.icon-btn.glow::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid #ffe08a;animation:ring 1.4s infinite}
+@keyframes ring{0%{opacity:1;transform:scale(.9)}100%{opacity:0;transform:scale(1.35)}}
+
+/* ---------- Заставка ---------- */
+#splash{align-items:center;justify-content:center;text-align:center;gap:6px}
+.splash-art{width:min(74vw,320px);aspect-ratio:1;animation:float 5s ease-in-out infinite;
+  filter:drop-shadow(0 12px 34px rgba(190,160,255,.4))}
+.splash-art svg{width:100%;height:100%}
+@keyframes float{50%{transform:translateY(-10px)}}
+.title{font-family:'Marck Script',cursive;font-weight:400;font-size:clamp(46px,13.5vw,66px);line-height:.95;
+  background:linear-gradient(180deg,#fff6e0 10%,#ffd1e1 55%,#cbb8ff 95%);-webkit-background-clip:text;background-clip:text;
+  color:transparent;filter:drop-shadow(0 3px 14px rgba(255,190,230,.5));padding:0 6px}
+.subtitle{color:var(--muted);font-size:14px;letter-spacing:.05em;margin:8px 0 22px}
+#playBtn{animation:breath 2.2s ease-in-out infinite}
+@keyframes breath{50%{transform:scale(1.05)}}
+#loading{font-size:13px;color:var(--muted);margin-top:14px;min-height:16px}
+#splash .splash-btns{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;display:flex;gap:8px}
+.icon-btn.off{opacity:.55}
+
+/* ---------- Верхняя панель ---------- */
+.topbar{display:flex;align-items:center;gap:8px;z-index:2}
+.topbar .sp{flex:1}
+.pill{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-weight:700;font-size:15px;
+  background:var(--glass);border:1px solid var(--stroke);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:var(--shadow)}
+.pill small{font-size:11px;color:var(--muted);font-weight:600}
+
+/* ---------- Карта ---------- */
+.map-scroll{flex:1;overflow-y:auto;overflow-x:hidden;margin:8px -10px 0;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%)}
+.map-scroll::-webkit-scrollbar{display:none}
+.map-inner{position:relative;width:100%}
+.map-inner svg{position:absolute;left:0;top:0}
+.node{position:absolute;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;font-weight:700;font-size:21px;color:var(--ink);
+  background:radial-gradient(circle at 35% 28%,#fff 0,#ffe0ec 35%,#eea2c2 100%);
+  box-shadow:0 5px 0 #b46a8c,0 10px 20px rgba(0,0,0,.35),inset 0 2px 0 #fff;transition:transform .1s;
+  display:flex;align-items:center;justify-content:center}
+.node:active{transform:scale(.93)}
+.node.done{background:radial-gradient(circle at 35% 28%,#fff 0,#ece4ff 35%,#ab95ea 100%);box-shadow:0 5px 0 #6f5bb3,0 10px 20px rgba(0,0,0,.35),inset 0 2px 0 #fff}
+.node.cur{background:radial-gradient(circle at 35% 28%,#fff 0,#fff1c9 35%,#f5bf62 100%);box-shadow:0 5px 0 #b98431,0 0 0 6px rgba(255,224,138,.25),0 0 30px rgba(255,214,120,.7);animation:nodePulse 1.6s ease-in-out infinite}
+@keyframes nodePulse{50%{box-shadow:0 5px 0 #b98431,0 0 0 12px rgba(255,224,138,.12),0 0 44px rgba(255,214,120,.9)}}
+.node.lock{background:rgba(255,255,255,.12);color:rgba(255,255,255,.55);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.node .nst{position:absolute;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:1px}
+.node .nst span{display:block;width:17px;height:17px}
+.node .nst svg{width:17px;height:17px;display:block}
+.node .nst .off{opacity:.25;filter:grayscale(1)}
+.node .lk{width:22px;height:22px;margin:auto}
+.chap{position:absolute;left:50%;transform:translate(-50%,-50%);padding:8px 18px;text-align:center;white-space:nowrap;z-index:1}
+.chap .cn{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.chap .ct{font-family:'Marck Script',cursive;font-size:24px;line-height:1.1}
+.chap .gate{display:flex;align-items:center;gap:6px;justify-content:center;font-size:12px;margin-top:4px;color:#ffe9b0;font-weight:700}
+.chap .gate .ic{width:16px;height:16px}
+.me{position:absolute;width:48px;height:48px;margin:-92px 0 0 -24px;pointer-events:none;animation:bob 1.8s ease-in-out infinite;z-index:2;
+  filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+.me svg{width:100%;height:100%}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.fab{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:70px;height:70px;border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--ink);
+  background:radial-gradient(circle at 35% 28%,#fff,#d6fff0 40%,#7fd8b9);box-shadow:0 5px 0 #4a9f83,0 12px 24px rgba(0,0,0,.4),inset 0 2px 0 #fff;z-index:3}
+.fab .ic{width:30px;height:30px}
+.fab:active{transform:translateY(3px)}
+.fab.glow{animation:fabGlow 1.6s ease-in-out infinite}
+@keyframes fabGlow{50%{box-shadow:0 5px 0 #4a9f83,0 0 30px rgba(255,236,150,.95),inset 0 2px 0 #fff}}
+
+/* ---------- Сад ---------- */
+#garden{gap:10px}
+.gscroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;scrollbar-width:none;padding-bottom:6px}
+.gscroll::-webkit-scrollbar{display:none}
+.gscene{position:relative;padding:6px;flex:none}
+.gscene svg{display:block;width:100%;height:auto;border-radius:14px}
+.gtitle{font-family:'Marck Script',cursive;font-size:30px;text-align:center;line-height:1}
+.gp{transition:opacity 1s}
+.gp.off{opacity:.55}
+.gp.bloom{animation:bloom 1.4s cubic-bezier(.2,1.4,.4,1);transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bloom{0%{transform:scale(.8);opacity:.4}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+.gp.on .ff circle{animation:ffl 2.2s ease-in-out infinite alternate}
+.gp.on .ff circle:nth-child(2n){animation-duration:1.6s;animation-delay:-.7s}
+.gp.on .ff circle:nth-child(3n){animation-duration:2.8s;animation-delay:-1.3s}
+@keyframes ffl{from{opacity:.15}to{opacity:1}}
+.gp.on .glint{animation:glint 2.4s ease-in-out infinite}
+.gp.on .glint:nth-child(2){animation-delay:-1.2s}
+@keyframes glint{0%,100%{opacity:.1}50%{opacity:.9}}
+.gp.on .jet{animation:jet 1.4s ease-in-out infinite}
+@keyframes jet{50%{opacity:.35}}
+.gp.on .lamp{animation:ffl 1.8s ease-in-out infinite alternate}
+.place{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.place .pi{flex:1;min-width:0}
+.place b{display:block;font-size:16px}
+.place small{display:block;font-size:12px;color:var(--muted);margin-top:3px;line-height:1.35}
+.place .btn{min-width:0;padding:10px 14px;font-size:14px}
+.place .ok{color:#bff3e1;font-weight:700;font-size:13px;display:flex;align-items:center;gap:4px}
+.place.locked{opacity:.6}
+.spark{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#fff 0,#ffe6a0 40%,rgba(255,200,230,0) 70%);animation:sparkFly 1.1s ease-out forwards}
+@keyframes sparkFly{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+
+/* ---------- Игровой экран ---------- */
+#game{gap:8px}
+.hud-top{display:flex;gap:8px;align-items:stretch}
+.goals{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 10px;min-height:56px}
+.goal{display:flex;align-items:center;gap:5px;font-weight:700;font-size:18px}
+.goal .gi{width:32px;height:32px;display:block}
+.goal.done b{color:#9ff0c8}
+.goal.bump{animation:bump .35s ease}
+@keyframes bump{40%{transform:scale(1.25)}}
+.moves{width:76px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.moves .lbl{font-size:11px;color:var(--muted)}
+#movesNum{font-size:28px;font-weight:700;line-height:1.05}
+.moves.low #movesNum{color:#ffb0c4;animation:bump 1s ease infinite}
+.scorebar{display:flex;align-items:center;gap:10px;padding:8px 14px}
+.scorebar .lvl{font-family:'Marck Script',cursive;font-size:20px;white-space:nowrap}
+.bar{flex:1;height:12px;border-radius:99px;background:rgba(0,0,0,.25);position:relative;box-shadow:inset 0 1px 3px rgba(0,0,0,.4)}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;width:0;
+  background:linear-gradient(90deg,#cbb8ff,#ffc2d8,#ffe08a);transition:width .4s ease;box-shadow:0 0 10px rgba(255,210,230,.7)}
+.bar .mk{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;opacity:.4;filter:grayscale(1);transition:all .3s}
+.bar .mk.on{opacity:1;filter:none;transform:scale(1.15)}
+.bar .mk svg{width:100%;height:100%}
+#scoreNum{font-weight:700;min-width:54px;text-align:right}
+#boardWrap{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+#board{display:block;touch-action:none;border-radius:20px;box-shadow:0 14px 40px rgba(6,2,30,.5)}
+#combo{position:absolute;left:0;right:0;top:42%;text-align:center;pointer-events:none;opacity:0;
+  font-family:'Marck Script',cursive;font-size:clamp(44px,13vw,62px);color:#fff4fa;
+  text-shadow:0 0 18px rgba(255,170,220,.9),0 0 40px rgba(203,184,255,.8),0 3px 0 rgba(90,40,120,.6)}
+#combo.show{animation:comboPop 1.15s ease-out}
+@keyframes comboPop{0%{opacity:0;transform:scale(.4) rotate(-6deg)}20%{opacity:1;transform:scale(1.12) rotate(2deg)}35%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px) scale(1.05)}}
+.hud-bottom{display:flex;align-items:center;justify-content:center;gap:18px;padding-bottom:2px}
+.booster{position:relative;width:64px;height:64px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:var(--text);font-size:10px;font-weight:700;background:var(--glass);border:1px solid var(--stroke);box-shadow:var(--shadow)}
+.booster .ic{width:30px;height:30px}
+.booster .cnt{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#ffd0e2,#f3a9c7);color:var(--ink);font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.booster.active{background:rgba(255,224,138,.3);border-color:#ffe08a;box-shadow:0 0 24px rgba(255,224,138,.7)}
+.booster:active{transform:scale(.94)}
+
+/* ---------- Оверлеи: модальные окна ---------- */
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:50;background:rgba(12,8,40,.55)}
+.overlay.show{display:flex}
+.card{width:min(92vw,380px);max-height:92vh;overflow-y:auto;padding:26px 20px 22px;border-radius:30px;text-align:center;position:relative;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.08));border:1px solid var(--stroke);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 20px 60px rgba(6,2,30,.6);animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.ribbon{display:inline-block;padding:6px 22px;border-radius:999px;font-weight:700;font-size:14px;color:var(--ink);
+  background:linear-gradient(180deg,#fff3f8,#f3a9c7);box-shadow:0 4px 12px rgba(0,0,0,.25);margin-bottom:8px}
+.mtitle{font-family:'Marck Script',cursive;font-weight:400;font-size:40px;line-height:1.1;margin:4px 0 8px;
+  background:linear-gradient(180deg,#fff6e0,#ffd1e1 60%,#cbb8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mtext{color:var(--muted);font-size:14px;line-height:1.5;margin:6px 0}
+.mnote{color:var(--muted);font-size:11px;margin-top:10px}
+.mbtns{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:16px}
+.mbtns .btn{width:min(100%,260px)}
+.mscore{font-size:18px;margin-top:8px}
+.mscore b{font-size:26px}
+.wstars{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:6px 0}
+.wstar{width:62px;height:62px;opacity:.22;filter:grayscale(1);transform:scale(.7)}
+.wstar:nth-child(2){width:78px;height:78px}
+.wstar svg{width:100%;height:100%}
+.wstar.on{animation:starIn .55s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes starIn{0%{opacity:0;transform:scale(2.2) rotate(-40deg);filter:none}100%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 14px rgba(255,220,120,.9))}}
+.pstars{display:flex;justify-content:center;gap:4px;margin:4px 0}
+.pstars span{display:block;width:28px;height:28px}
+.pstars svg{width:28px;height:28px;display:block}
+.pstars .off{opacity:.25;filter:grayscale(1)}
+.pgoals{display:flex;flex-direction:column;gap:8px;margin:12px 0;align-items:center}
+.pg{display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:16px;background:rgba(255,255,255,.1);font-weight:600;font-size:15px}
+.pg img,.pg svg{width:34px;height:34px}
+.luna-mini{width:96px;height:96px;margin:4px auto}
+.luna-mini svg{width:100%;height:100%}
+.rewards{display:flex;justify-content:center;gap:14px;margin:12px 0}
+.rewards>div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.12);min-width:76px;font-size:13px}
+.rewards .ic{width:34px;height:34px}
+.giftbox{width:96px;height:96px;margin:0 auto;position:relative;animation:giftHop 1.2s ease-in-out infinite}
+@keyframes giftHop{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-10px) rotate(-5deg)}60%{transform:translateY(0) rotate(4deg)}}
+.giftbox svg{width:100%;height:100%;filter:drop-shadow(0 8px 20px rgba(255,200,230,.5))}
+
+/* ---------- Диалоги (визуальная новелла) ---------- */
+#dialog{align-items:flex-end;background:linear-gradient(180deg,rgba(12,8,40,.35),rgba(12,8,40,.85));z-index:60}
+.dlg-wrap{width:100%;max-width:480px;margin:0 auto;padding:0 12px calc(env(safe-area-inset-bottom,0px) + 16px);position:relative}
+.dlg-portrait{width:150px;height:150px;margin-bottom:-26px;position:relative;z-index:2;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+.dlg-portrait.right{margin-left:auto}
+.dlg-portrait.in{animation:portIn .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes portIn{from{transform:translateY(24px) scale(.85);opacity:0}}
+.dlg-portrait svg{width:100%;height:100%}
+.ava{width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  border:4px solid rgba(255,255,255,.85);box-shadow:inset 0 -10px 24px rgba(0,0,0,.18),0 0 0 6px rgba(255,255,255,.15)}
+.ava span{font-family:'Marck Script',cursive;font-size:84px;color:#fff;text-shadow:0 3px 10px rgba(80,30,90,.45);line-height:1}
+.dlg-box{position:relative;padding:22px 20px 50px;min-height:132px;border-radius:26px;
+  background:linear-gradient(180deg,rgba(40,28,92,.82),rgba(28,20,70,.9));border:1px solid rgba(255,255,255,.3);box-shadow:var(--shadow)}
+.dlg-name{position:absolute;top:-15px;right:20px;padding:5px 16px;border-radius:999px;font-weight:700;font-size:14px;color:var(--ink);
+  background:linear-gradient(180deg,#fff3f8,#f3c2d6);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.dlg-portrait.right ~ .dlg-box .dlg-name{right:auto;left:20px}
+.dlg-text{font-size:16px;line-height:1.55;min-height:50px}
+.dlg-next{position:absolute;right:18px;bottom:8px;font-size:14px;color:var(--muted);animation:bob 1s ease-in-out infinite}
+.dlg-skip{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);left:max(24px,calc(50% - 216px));padding:8px 14px;border-radius:999px;
+  background:rgba(255,255,255,.14);color:var(--text);font-size:13px;font-weight:700;z-index:3}
+
+/* ---------- Тост и заглушка рекламы ---------- */
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translate(-50%,-20px);opacity:0;z-index:80;
+  padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;text-align:center;max-width:88vw;pointer-events:none;
+  background:rgba(40,28,92,.92);border:1px solid var(--stroke);box-shadow:var(--shadow);transition:all .3s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#adFake{z-index:90;background:rgba(6,4,20,.94);flex-direction:column;gap:14px;font-weight:700}
+#adFake .adb{width:220px;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+#adBar{height:100%;width:0;background:linear-gradient(90deg,#cbb8ff,#ffc2d8)}
+</style>
+</head>
+<body>
+<div id="bgGrad"></div>
+<canvas id="bg"></canvas>
+
+<div id="app">
+  <!-- ===================== ЗАСТАВКА ===================== -->
+  <section id="splash" class="screen active">
+    <div class="splash-btns"><button class="icon-btn mus" aria-label="Музыка"></button><button class="icon-btn snd" aria-label="Звук"></button></div>
+    <div class="splash-art" id="splashArt"></div>
+    <h1 class="title">Сад<br>Лунной Лисы</h1>
+    <p class="subtitle">волшебная история · три в ряд</p>
+    <button class="btn big" id="playBtn" disabled>Играть</button>
+    <div id="loading">Собираем лунный свет…</div>
+  </section>
+
+  <!-- ===================== КАРТА УРОВНЕЙ ===================== -->
+  <section id="map" class="screen">
+    <div class="topbar">
+      <div class="pill" id="livesPill"><span class="hi"></span><b id="livesNum">5</b><small id="livesTimer"></small></div>
+      <div class="pill"><span class="si"></span><b id="starsNum">0</b></div>
+      <div class="sp"></div>
+      <button class="icon-btn" id="giftBtn" aria-label="Подарок"></button>
+      <button class="icon-btn mus" aria-label="Музыка"></button>
+      <button class="icon-btn snd" aria-label="Звук"></button>
+    </div>
+    <div class="map-scroll" id="mapScroll"><div class="map-inner" id="mapInner"></div></div>
+    <button class="fab" id="gardenBtn"><span class="fi"></span>Сад</button>
+  </section>
+
+  <!-- ===================== САД ===================== -->
+  <section id="garden" class="screen">
+    <div class="topbar">
+      <button class="icon-btn" id="gardenBack" aria-label="Назад"></button>
+      <div class="sp gtitle">Сад Снов</div>
+      <div class="pill"><span class="si"></span><b id="gStars">0</b></div>
+    </div>
+    <div class="gscroll">
+      <div class="gscene glass" id="gScene">
+        <svg viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1446"/><stop offset=".55" stop-color="#3b2c76"/><stop offset="1" stop-color="#7a5a96"/></linearGradient>
+            <radialGradient id="gMoon"><stop offset="0" stop-color="#fffbe8"/><stop offset=".7" stop-color="#ffeec2"/><stop offset="1" stop-color="#f3d38f"/></radialGradient>
+            <radialGradient id="gGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient>
+            <radialGradient id="gWater" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#a6ece4"/><stop offset="1" stop-color="#2a6a8a"/></radialGradient>
+            <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8f4ff" stop-opacity=".6"/><stop offset="1" stop-color="#9ec8e8" stop-opacity=".25"/></linearGradient>
+            <filter id="wither" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".08"/><feComponentTransfer><feFuncR type="linear" slope=".55"/><feFuncG type="linear" slope=".55"/><feFuncB type="linear" slope=".72"/></feComponentTransfer></filter>
+          </defs>
+          <rect width="360" height="400" fill="url(#gSky)"/>
+          <circle cx="300" cy="56" r="64" fill="url(#gGlow)" opacity=".35"/>
+          <circle cx="300" cy="56" r="24" fill="url(#gMoon)"/>
+          <g fill="#fff"><circle cx="30" cy="30" r="1.2"/><circle cx="80" cy="60" r="1"/><circle cx="140" cy="24" r="1.5"/><circle cx="200" cy="50" r="1"/><circle cx="240" cy="18" r="1.3"/><circle cx="60" cy="96" r="1"/><circle cx="340" cy="110" r="1.2"/><circle cx="250" cy="96" r="1"/><circle cx="110" cy="80" r="1.1"/></g>
+          <path d="M0 200 Q90 160 180 190 T360 180 V400 H0Z" fill="#253a5c"/>
+          <path d="M0 240 Q120 215 240 235 T360 230 V400 H0Z" fill="#2c4d4c"/>
+          <path d="M180 185 C170 230 120 262 150 318 C165 350 205 378 215 400" stroke="#e8d3b8" stroke-opacity=".3" stroke-width="22" fill="none" stroke-linecap="round"/>
+          <!-- Светлячковая роща -->
+          <g id="gp-grove" class="gp">
+            <rect x="48" y="150" width="8" height="44" fill="#5a3d2e"/><circle cx="52" cy="138" r="28" fill="#2f6b4f"/><circle cx="38" cy="150" r="18" fill="#3c8460"/><circle cx="66" cy="150" r="16" fill="#357552"/>
+            <rect x="98" y="140" width="7" height="44" fill="#5a3d2e"/><circle cx="101" cy="128" r="24" fill="#3a7a58"/><circle cx="114" cy="140" r="14" fill="#2f6b4f"/>
+            <rect x="16" y="178" width="7" height="34" fill="#5a3d2e"/><circle cx="19" cy="168" r="20" fill="#2c6249"/>
+            <g class="ff" fill="#fff7a0"><circle cx="35" cy="118" r="2.6"/><circle cx="72" cy="126" r="2.2"/><circle cx="90" cy="110" r="2.6"/><circle cx="120" cy="122" r="2"/><circle cx="28" cy="150" r="2.2"/><circle cx="60" cy="168" r="2.6"/><circle cx="110" cy="160" r="2.2"/><circle cx="12" cy="140" r="2"/><circle cx="84" cy="146" r="2.4"/><circle cx="130" cy="100" r="2"/></g>
+          </g>
+          <!-- Оранжерея — всегда на месте -->
+          <g id="gp-house">
+            <circle cx="180" cy="150" r="60" fill="url(#gGlow)" opacity=".25"/>
+            <path d="M140 188 V126 L180 96 L220 126 V188Z" fill="url(#gGlass)" stroke="#e8d6ff" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M160 188 V112 M180 188 V96 M200 188 V112 M140 152 H220" stroke="#e8d6ff" stroke-width="1.5" opacity=".7"/>
+            <rect x="170" y="158" width="20" height="30" rx="10" fill="#ffe9b0" opacity=".75"/>
+          </g>
+          <!-- Беседка -->
+          <g id="gp-gazebo" class="gp">
+            <ellipse cx="290" cy="264" rx="46" ry="9" fill="#cdb8a8"/>
+            <rect x="256" y="214" width="5" height="48" fill="#f3e8ff"/><rect x="287" y="214" width="5" height="50" fill="#f3e8ff"/><rect x="318" y="214" width="5" height="48" fill="#f3e8ff"/>
+            <path d="M244 218 Q290 158 336 218Z" fill="#c9a8e8" stroke="#f3e8ff" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="290" cy="172" r="4" fill="#ffe9b0"/>
+            <circle class="lamp" cx="290" cy="232" r="5" fill="#ffe9b0"/>
+            <g fill="#ff9ec0"><circle cx="258" cy="230" r="3"/><circle cx="259" cy="244" r="3"/><circle cx="320" cy="236" r="3"/><circle cx="321" cy="250" r="3"/></g>
+          </g>
+          <!-- Розовая аллея -->
+          <g id="gp-alley" class="gp">
+            <ellipse cx="30" cy="300" rx="22" ry="10" fill="#3c7a58"/><ellipse cx="98" cy="294" rx="18" ry="9" fill="#3c7a58"/>
+            <path d="M14 300 V262 Q14 226 48 226 Q82 226 82 262 V300" fill="none" stroke="#8a6650" stroke-width="5"/>
+            <path d="M60 290 V262 Q60 238 84 238 Q108 238 108 262 V290" fill="none" stroke="#8a6650" stroke-width="4"/>
+            <g fill="#ff8fb1" stroke="#c2456f" stroke-width="1"><circle cx="16" cy="268" r="5"/><circle cx="18" cy="246" r="5"/><circle cx="30" cy="230" r="5"/><circle cx="48" cy="226" r="5.5"/><circle cx="66" cy="230" r="5"/><circle cx="80" cy="248" r="5"/><circle cx="62" cy="252" r="4"/><circle cx="72" cy="240" r="4"/><circle cx="96" cy="240" r="4"/><circle cx="106" cy="256" r="4"/><circle cx="22" cy="296" r="4"/><circle cx="38" cy="298" r="4"/><circle cx="92" cy="290" r="4"/></g>
+          </g>
+          <!-- Лунный фонтан -->
+          <g id="gp-fountain" class="gp">
+            <ellipse cx="120" cy="354" rx="54" ry="15" fill="#8a86b8"/><ellipse cx="120" cy="350" rx="47" ry="10" fill="url(#gWater)"/>
+            <rect x="114" y="312" width="12" height="38" fill="#b8b4dc"/>
+            <ellipse cx="120" cy="312" rx="25" ry="6" fill="#b8b4dc"/><ellipse cx="120" cy="310" rx="20" ry="4" fill="url(#gWater)"/>
+            <path class="jet" d="M120 300 Q100 300 96 342 M120 300 Q140 300 144 342" stroke="#bff3ff" stroke-width="2.5" fill="none" opacity=".85"/>
+            <circle cx="120" cy="292" r="22" fill="url(#gGlow)" opacity=".55"/>
+            <circle cx="120" cy="292" r="8" fill="url(#gMoon)"/>
+          </g>
+          <!-- Пруд с кувшинками -->
+          <g id="gp-pond" class="gp">
+            <ellipse cx="270" cy="342" rx="74" ry="27" fill="url(#gWater)" stroke="#6fb8b0" stroke-width="2"/>
+            <g fill="#4f9a6a"><path d="M232 340 a11 6 0 1 0 9 -5 l-9 5z"/><path d="M290 330 a12 6 0 1 0 10 -5 l-10 5z"/><path d="M300 352 a10 5 0 1 0 8 -4 l-8 4z"/><path d="M258 356 a9 5 0 1 0 7 -4 l-7 4z"/></g>
+            <g fill="#ffc2d8"><circle cx="234" cy="336" r="3.5"/><circle cx="292" cy="326" r="4"/><circle cx="302" cy="348" r="3"/></g>
+            <g stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path class="glint" d="M250 346 h14"/><path class="glint" d="M276 338 h10"/></g>
+          </g>
+        </svg>
+      </div>
+      <div id="places" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+  </section>
+
+  <!-- ===================== ИГРА ===================== -->
+  <section id="game" class="screen">
+    <div class="hud-top">
+      <button class="icon-btn" id="pauseBtn" aria-label="Пауза" style="align-self:center"></button>
+      <div class="goals glass" id="goals"></div>
+      <div class="moves glass" id="movesBox"><div class="lbl">Ходы</div><div id="movesNum">0</div></div>
+    </div>
+    <div class="scorebar glass">
+      <div class="lvl" id="lvlLabel">Уровень 1</div>
+      <div class="bar"><div class="fill" id="scoreFill"></div><i class="mk" id="mk0"></i><i class="mk" id="mk1"></i><i class="mk" id="mk2"></i></div>
+      <div id="scoreNum">0</div>
+    </div>
+    <div id="boardWrap"><canvas id="board"></canvas><div id="combo"></div></div>
+    <div class="hud-bottom">
+      <button class="booster" id="wandBtn"><span class="bi"></span><span class="cnt" id="wandCnt">0</span>Жезл</button>
+      <button class="booster" id="windBtn"><span class="bi"></span><span class="cnt" id="windCnt">0</span>Ветерок</button>
+    </div>
+  </section>
+</div>
+
+<!-- Диалог визуальной новеллы -->
+<div id="dialog" class="overlay">
+  <button class="dlg-skip" id="dlgSkip">Пропустить ›</button>
+  <div class="dlg-wrap">
+    <div class="dlg-portrait" id="dlgPortrait"></div>
+    <div class="dlg-box"><div class="dlg-name" id="dlgName"></div><div class="dlg-text" id="dlgText"></div><div class="dlg-next">▾</div></div>
+  </div>
+</div>
+<div id="modal" class="overlay"></div>
+<div id="toast"></div>
+<div id="adFake" class="overlay"><div id="adLabel">Реклама</div><div class="adb"><div id="adBar"></div></div></div>
+
+<script>
+'use strict';
+/* =========================================================
+   1. УТИЛИТЫ
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const rint = n => Math.floor(Math.random() * n);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+function shuffleArr(a){ for (let i = a.length - 1; i > 0; i--){ const j = rint(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+const easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const fmtTime = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function hexRgb(h){ const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+// Скруглённый прямоугольник для Canvas (без зависимости от ctx.roundRect)
+function rr(x, X, Y, W, H, R){ x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); }
+const svgUri = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+let toastT = 0;
+function toast(msg){ const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2400); }
+
+/* =========================================================
+   2. СОХРАНЕНИЕ (localStorage, всё в try/catch)
+   ========================================================= */
+const SAVE_KEY = 'moonFoxGarden_v1';
+const Save = {
+  data: null,
+  defaults(){ return { stars:{}, best:{}, lives:5, lifeTs:Date.now(), wand:2, wind:2, garden:[], seen:{},
+    giftDay:'', sound:true, music:true, adCounter:0, introDone:false }; },
+  load(){
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){ d = null; }
+    // Здесь же можно подтянуть облачное сохранение Яндекс Игр: ysdk.getPlayer().then(p => p.getData())
+    this.data = Object.assign(this.defaults(), d && typeof d === 'object' ? d : {});
+  },
+  save(){
+    this.data.ts = Date.now();
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch(e){}
+    if (typeof VK !== 'undefined' && VK.ok) VK.save(this.data);
+  }
+};
+
+/* ---------- Жизни: 5 штук, +1 каждые 20 минут ---------- */
+const MAX_LIVES = 5, LIFE_MS = 20 * 60 * 1000;
+function tickLives(){
+  const s = Save.data, now = Date.now();
+  if (s.lives >= MAX_LIVES){ s.lifeTs = now; return; }
+  const gained = Math.floor((now - s.lifeTs) / LIFE_MS);
+  if (gained > 0){
+    s.lives = Math.min(MAX_LIVES, s.lives + gained); s.lifeTs += gained * LIFE_MS;
+    if (s.lives >= MAX_LIVES) s.lifeTs = now;
+    Save.save();
+  }
+}
+const nextLifeIn = () => LIFE_MS - (Date.now() - Save.data.lifeTs);
+function loseLife(){ tickLives(); const s = Save.data; if (s.lives >= MAX_LIVES) s.lifeTs = Date.now(); s.lives = Math.max(0, s.lives - 1); Save.save(); }
+
+/* =========================================================
+   3. ЗВУК — всё генерируется через Web Audio API
+   ========================================================= */
+const Sfx = {
+  ctx:null, out:null, rev:null, noise:null, on:true, last:{},
+  init(){
+    if (this.ctx){ if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const c = this.ctx = new AC();
+      this.out = c.createGain(); this.out.gain.value = this.on ? .6 : 0; this.out.connect(c.destination);
+      // Мягкая «хрустальная» реверберация из затухающего шума
+      const len = Math.floor(c.sampleRate * 1.8), buf = c.createBuffer(2, len, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++){ const d = buf.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+      this.revBuf = buf; this.rev = c.createConvolver(); this.rev.buffer = buf;
+      const rg = c.createGain(); rg.gain.value = .3; this.rev.connect(rg); rg.connect(this.out);
+      const nb = c.createBuffer(1, c.sampleRate, c.sampleRate), nd = nb.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+      this.noise = nb;
+    } catch(e){ this.ctx = null; }
+    Music.start();
+  },
+  pause(v){ if (!this.ctx) return; try { v ? this.ctx.suspend() : this.ctx.resume(); } catch(e){} },
+  setOn(v){ this.on = v; Save.data.sound = v; Save.save(); if (this.out) this.out.gain.setTargetAtTime(v ? .6 : 0, this.ctx.currentTime, .05); updateSoundBtns(); },
+  ok(key, ms){ if (!this.ctx || !this.on) return false; if (!key) return true; const n = performance.now(); if (this.last[key] && n - this.last[key] < ms) return false; this.last[key] = n; return true; },
+  tone(f, t, dur, type = 'sine', vol = .15, rev = .45, f2 = 0){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(this.out);
+    if (rev){ const s = c.createGain(); s.gain.value = rev; g.connect(s); s.connect(this.rev); }
+    o.start(t); o.stop(t + dur + .05);
+  },
+  hiss(t, dur, f1, f2, vol = .08, q = 1.2){
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; f.type = 'bandpass'; f.Q.value = q;
+    f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * .3); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(this.out); s.start(t); s.stop(t + dur + .05);
+  },
+  get t(){ return this.ctx.currentTime; },
+  click(){ if (this.ok('click', 40)) this.tone(1320, this.t, .09, 'triangle', .05, .2); },
+  swap(){ if (this.ok('swap', 50)) this.hiss(this.t, .16, 700, 2200, .06); },
+  bad(){ if (!this.ok('bad', 100)) return; const t = this.t; this.tone(392, t, .12, 'triangle', .07, .1); this.tone(311, t + .09, .16, 'triangle', .07, .1); },
+  // Хрустальный звон: чем длиннее каскад, тем выше нота (пентатоника)
+  chime(step){ if (!this.ok('chime', 45)) return; const sc = [0,2,4,7,9,12,14,16,19,21,24];
+    const f = 523.25 * Math.pow(2, sc[clamp(step, 0, sc.length - 1)] / 12), t = this.t;
+    this.tone(f, t, .7, 'sine', .14); this.tone(f * 2, t, .4, 'sine', .05); this.tone(f * 2.99, t + .005, .25, 'triangle', .025); },
+  bonus(){ if (!this.ok('bonus', 80)) return; const t = this.t; [0,4,7,12].forEach((s, i) => this.tone(784 * Math.pow(2, s / 12), t + i * .055, .45, 'sine', .08)); },
+  rocket(){ if (!this.ok('rocket', 70)) return; const t = this.t; this.hiss(t, .35, 900, 5000, .08, .8); this.tone(500, t, .3, 'sine', .05, .3, 1600); },
+  bomb(){ if (!this.ok('bomb', 90)) return; const t = this.t; this.tone(160, t, .45, 'sine', .25, .2, 45); this.hiss(t, .4, 1200, 200, .08, .7); this.tone(1046, t + .03, .6, 'sine', .05); },
+  rainbow(){ if (!this.ok('rainbow', 150)) return; const t = this.t; [0,2,4,7,9,12,14,16,19,24].forEach((s, i) => this.tone(659 * Math.pow(2, s / 12), t + i * .04, .5, 'sine', .055)); },
+  vine(){ if (this.ok('vine', 60)) this.hiss(this.t, .12, 3000, 1200, .04, 2); },
+  seed(){ if (!this.ok('seed', 100)) return; const t = this.t; [0,7,12,16].forEach((s, i) => this.tone(523 * Math.pow(2, s / 12), t + i * .07, .6, 'triangle', .07)); },
+  tick(){ if (this.ok('tick', 30)) this.tone(1760, this.t, .12, 'sine', .045, .3); },
+  land(){ if (this.ok('land', 120)) this.tone(260, this.t, .06, 'sine', .03, 0); },
+  // «Волшебный» аккорд победы
+  win(){ if (!this.ok()) return; const t = this.t; [261.6,329.6,392,493.9,587.3,784].forEach((f, i) => { this.tone(f, t + i * .09, 1.8, 'sine', .08); this.tone(f * 2, t + i * .09, 1.2, 'triangle', .018); }); this.tone(130.8, t, 2.2, 'sine', .07); },
+  lose(){ if (!this.ok()) return; const t = this.t; [523,466,392,349].forEach((f, i) => this.tone(f, t + i * .16, .6, 'sine', .07)); },
+  bloom(){ if (!this.ok()) return; const t = this.t; [0,2,4,7,9,12,14,16,19,21,24,28].forEach((s, i) => this.tone(392 * Math.pow(2, s / 12), t + i * .07, .9, 'sine', .06)); },
+  star(i){ if (this.ok()) this.tone(880 * Math.pow(2, [0,4,7][i] / 12), this.t, .8, 'sine', .11); }
+};
+
+/* ---------------------------------------------------------
+   ФОНОВАЯ МУЗЫКА — генеративная, тихая, без аудиофайлов.
+   Мягкий пэд-аккорд + редкие ноты «музыкальной шкатулки».
+   Раз в несколько тактов шкатулка играет «Колыбельную хранительницы» —
+   ту самую мелодию из сюжета. У каждой главы своё настроение.
+   --------------------------------------------------------- */
+const Music = {
+  on:true, ctx:null, out:null, rev:null, timer:0, nextT:0, beat:0, bar:0, mood:'moon', want:'moon',
+  // root — тоника (Гц), prog — аккорды (полутоны от тоники), spb — секунд на долю, box — вероятность ноты шкатулки
+  MOODS:{
+    moon:     { root:207.65, spb:.82, box:.30, prog:[[0,4,7,11],[9,12,16,19],[5,9,12,16],[7,11,14,17]] },   // As-мажор, сонно
+    night:    { root:220.00, spb:.80, box:.28, prog:[[0,3,7,10],[8,12,15,19],[3,7,10,14],[10,14,17,21]] },  // ля-минор, мечтательно
+    dust:     { root:174.61, spb:.72, box:.34, prog:[[0,4,7,11],[2,5,9,12],[9,12,16,19],[7,11,14,17]] },    // фа-мажор, тёпло
+    petals:   { root:261.63, spb:.66, box:.38, prog:[[0,4,7,11],[2,6,9,14],[9,12,16,19],[5,9,12,16]] },     // до-мажор с лидийской ноткой
+    water:    { root:146.83, spb:.78, box:.30, prog:[[0,3,7,10],[5,9,12,16],[3,7,10,14],[0,3,7,14]] },      // ре-дорийский, как блики на воде
+    fireflies:{ root:164.81, spb:.74, box:.32, prog:[[0,3,7,10],[8,12,15,19],[5,8,12,15],[7,10,14,17]] },   // ми-минор, таинственно
+  },
+  // «Колыбельная хранительницы»: ступени в полутонах от тоники (null — пауза), по ноте на долю
+  LULLABY:[7,9,12,9,7,4,7,null, 5,4,2,4,0,null,null,null],
+  start(){
+    const c = Sfx.ctx; if (!c || this.timer) return;
+    this.ctx = c; this.on = Save.data.music !== false;
+    this.out = c.createGain(); this.out.gain.value = 0;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+    this.out.connect(lp); lp.connect(c.destination);
+    this.rev = c.createConvolver(); this.rev.buffer = Sfx.revBuf;
+    const rg = c.createGain(); rg.gain.value = .55; this.rev.connect(rg); rg.connect(this.out);
+    this.nextT = c.currentTime + .3; this.fade();
+    this.timer = setInterval(() => this.schedule(), 120);
+  },
+  fade(){ if (this.out) this.out.gain.setTargetAtTime(this.on ? .34 : 0, this.ctx.currentTime, 1.2); },
+  setOn(v){ this.on = v; Save.data.music = v; Save.save(); this.fade(); updateSoundBtns(); },
+  setMood(name){ if (this.MOODS[name]) this.want = name; },   // сменится с начала следующего такта
+  schedule(){
+    const c = this.ctx; if (!c || c.state !== 'running' || !this.on) return;
+    if (this.nextT < c.currentTime) this.nextT = c.currentTime + .05;   // после паузы не догоняем пропущенное
+    while (this.nextT < c.currentTime + .5){ this.step(this.nextT); this.nextT += this.MOODS[this.mood].spb; }
+  },
+  note(f, t, dur, vol, type, attack, rev){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(this.out);
+    if (rev){ const s = c.createGain(); s.gain.value = rev; g.connect(s); s.connect(this.rev); }
+    o.start(t); o.stop(t + dur + .1);
+  },
+  step(t){
+    if (this.beat === 0){ this.mood = this.want; }
+    const M = this.MOODS[this.mood], spb = M.spb, chord = M.prog[this.bar % M.prog.length];
+    const hz = s => M.root * Math.pow(2, s / 12);
+    if (this.beat === 0){
+      // Пэд: долгий мягкий аккорд на весь такт (8 долей)
+      const len = spb * 8 + 1.5;
+      chord.forEach((s, i) => { this.note(hz(s - 12), t + i * .04, len, .018, 'triangle', 1.6, .6); this.note(hz(s - 12) * 1.003, t, len, .012, 'sine', 2, .6); });
+      this.note(hz(chord[0] - 24), t, spb * 6, .035, 'sine', .4, .2);      // тихий бас
+    }
+    // Каждый 8-й такт — колыбельная (2 такта), иначе — случайные ноты шкатулки
+    const inLullaby = this.bar % 8 === 6 || this.bar % 8 === 7;
+    if (inLullaby){
+      const s = this.LULLABY[(this.bar % 8 - 6) * 8 + this.beat];
+      if (s !== null && s !== undefined) this.box(hz(s + 12), t, .06);
+    } else if (Math.random() < M.box){
+      const pool = chord.concat([chord[0] + 12, chord[1] + 12, chord[2] + 12]);
+      this.box(hz(pool[rint(pool.length)] + 12), t + (Math.random() < .3 ? spb / 2 : 0), .04);
+    }
+    this.beat++; if (this.beat >= 8){ this.beat = 0; this.bar++; }
+  },
+  // «Музыкальная шкатулка»: синус + тихий обертон, быстрое затухание
+  box(f, t, vol){ this.note(f, t, 1.6, vol, 'sine', .004, .7); this.note(f * 2.01, t, .5, vol * .25, 'sine', .004, .5); }
+};
+
+/* =========================================================
+   4. РЕКЛАМА И SDK ЯНДЕКС ИГР (заглушки)
+   ========================================================= */
+let ysdk = null;
+// Игра запущена внутри Android-оболочки (APK для RuStore)?
+const IS_ANDROID = !!window.AndroidBridge;
+
+/* --- VK Mini Apps: реклама, облачное сохранение, пауза по событиям клиента --- */
+const VK = {
+  bridge: window.vkBridge || null,
+  ok: false,
+  isVK: (function(){
+    if (!window.vkBridge || typeof window.vkBridge.send !== 'function') return false;
+    const s = String(location.search + location.hash);
+    return /(^|[?&#])vk_app_id=/.test(s) || /(^|[?&#])vk_platform=/.test(s);
+  })(),
+  CHUNK: 1800,
+  send(method, params){ return this.bridge.send(method, params || {}); },
+  init(){
+    const self = this;
+    if (!self.isVK) return Promise.resolve(false);
+    try {
+      self.bridge.subscribe(function(e){
+        const t = e && e.detail && e.detail.type;
+        if (t === 'VKWebAppViewHide') Sfx.pause(true);
+        else if (t === 'VKWebAppViewRestore') Sfx.pause(false);
+      });
+    } catch(e){}
+    return self.send('VKWebAppInit', {}).then(function(){ self.ok = true; return true; },
+                                               function(){ return false; });
+  },
+  save(data){
+    const self = this; if (!self.ok) return;
+    let s; try { s = JSON.stringify(data); } catch(e){ return; }
+    const parts = [];
+    for (let i = 0; i < s.length; i += self.CHUNK) parts.push(s.substr(i, self.CHUNK));
+    const jobs = parts.map(function(v, i){ return self.send('VKWebAppStorageSet', { key: 'mfg_' + i, value: v }); });
+    jobs.push(self.send('VKWebAppStorageSet', { key: 'mfg_meta', value: JSON.stringify({ n: parts.length, ts: Date.now() }) }));
+    Promise.all(jobs).catch(function(){});
+  },
+  load(){
+    const self = this; if (!self.ok) return Promise.resolve(null);
+    return self.send('VKWebAppStorageGet', { keys: ['mfg_meta'] }).then(function(r){
+      let meta = null;
+      try { meta = JSON.parse((r.keys[0] || {}).value || 'null'); } catch(e){}
+      if (!meta || !meta.n) return null;
+      const keys = [];
+      for (let i = 0; i < meta.n; i++) keys.push('mfg_' + i);
+      return self.send('VKWebAppStorageGet', { keys: keys }).then(function(r2){
+        const by = {};
+        (r2.keys || []).forEach(function(k){ by[k.key] = k.value || ''; });
+        let s = '';
+        for (let i = 0; i < meta.n; i++) s += by['mfg_' + i] || '';
+        return s ? JSON.parse(s) : null;
+      });
+    }).catch(function(){ return null; });
+  },
+  restore(Save){
+    const self = this;
+    return self.load().then(function(cloud){
+      if (!cloud || typeof cloud !== 'object') return;
+      if ((cloud.ts || 0) <= (Save.data.ts || 0)) return;
+      Save.data = Object.assign(Save.defaults(), cloud);
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(Save.data)); } catch(e){}
+    });
+  }
+};
+function androidHasAds(){ try { return IS_ANDROID && AndroidBridge.hasAds(); } catch(e){ return false; } }
+function initSDK(){
+  // 1) Раскомментируйте подключение /sdk.js в <head>.
+  // 2) Раскомментируйте код ниже:
+  // if (window.YaGames) YaGames.init().then(sdk => {
+  //   ysdk = sdk;
+  //   // Сообщаем платформе, что игра загрузилась и готова:
+  //   if (ysdk.features && ysdk.features.LoadingAPI) ysdk.features.LoadingAPI.ready();
+  // }).catch(() => {});
+}
+// GameplayAPI Яндекс Игр: сообщаем о начале и конце активной игры
+function gameplayStart(){ /* if (ysdk && ysdk.features.GameplayAPI) ysdk.features.GameplayAPI.start(); */ }
+function gameplayStop(){ /* if (ysdk && ysdk.features.GameplayAPI) ysdk.features.GameplayAPI.stop(); */ }
+
+// Визуальная заглушка рекламы — показывается, пока SDK не подключён
+function fakeAd(label, ms){
+  return new Promise(res => {
+    const el = $('#adFake'), bar = $('#adBar');
+    $('#adLabel').textContent = label; el.classList.add('show');
+    bar.style.transition = 'none'; bar.style.width = '0%'; void bar.offsetWidth;
+    bar.style.transition = 'width ' + ms + 'ms linear'; bar.style.width = '100%';
+    setTimeout(() => { el.classList.remove('show'); res(); }, ms);
+  });
+}
+
+// Межстраничная реклама. Вызывается не чаще раза в 3 уровня (см. startLevelFlow)
+function showInterstitial(){
+  return new Promise(resolve => {
+    // === Яндекс Игры ===
+    // if (ysdk) { ysdk.adv.showFullscreenAdv({ callbacks: {
+    //   onOpen:  () => Sfx.pause(true),
+    //   onClose: () => { Sfx.pause(false); resolve(); },
+    //   onError: () => { Sfx.pause(false); resolve(); }
+    // }}); return; }
+    // === RuStore (Android-обёртка WebView) ===
+    // Вызовите здесь JS-мост к нативному SDK, например: window.Android.showInterstitial()
+    // и вызовите resolve() из колбэка закрытия рекламы.
+    if (VK.ok){
+      Sfx.pause(true);
+      VK.send('VKWebAppShowNativeAds', { ad_format: 'interstitial' })
+        .then(() => { Sfx.pause(false); resolve(); }, () => { Sfx.pause(false); resolve(); });
+      return;
+    }
+    if (IS_ANDROID && !androidHasAds()){ resolve(); return; } // в APK без рекламного SDK — просто пропускаем
+    Sfx.pause(true);
+    fakeAd('Межстраничная реклама (заглушка)', 1200).then(() => { Sfx.pause(false); resolve(); });
+  });
+}
+
+// Реклама за награду: callback вызывается ТОЛЬКО если игрок досмотрел ролик
+function showRewarded(callback){
+  // === Яндекс Игры ===
+  // if (ysdk) { let rewarded = false; ysdk.adv.showRewardedVideo({ callbacks: {
+  //   onOpen:     () => Sfx.pause(true),
+  //   onRewarded: () => { rewarded = true; },
+  //   onClose:    () => { Sfx.pause(false); if (rewarded) callback(); },
+  //   onError:    () => { Sfx.pause(false); toast('Реклама сейчас недоступна'); }
+  // }}); return; }
+  // === RuStore (Android-обёртка) === — аналогично через JS-мост: AndroidBridge.showRewarded()
+  if (VK.ok){
+    Sfx.pause(true);
+    VK.send('VKWebAppShowNativeAds', { ad_format: 'reward' })
+      .then(r => { Sfx.pause(false); if (r && r.result) callback(); else toast('Реклама сейчас недоступна'); },
+            () => { Sfx.pause(false); toast('Реклама сейчас недоступна'); });
+    return;
+  }
+  if (IS_ANDROID && !androidHasAds()){ callback(); return; } // пока SDK не подключён — награда сразу
+  Sfx.pause(true);
+  fakeAd('Реклама за награду (заглушка)', 1600).then(() => { Sfx.pause(false); callback(); });
+}
+
+/* =========================================================
+   5. ДАННЫЕ: уровни, главы, сад, сюжет
+   ========================================================= */
+const N = 8;            // поле 8×8
+const SEED = 9;         // тип фишки «семечко»
+const RAINBOW = -1;     // тип фишки «Лунная радуга» (без цвета)
+const COLOR_NAMES = ['розы', 'лунные камни', 'капли росы', 'бабочки', 'ягоды', 'звёздочки'];
+const BONUS_PTS = { rh:60, rv:60, bomb:100, rainbow:200 };
+
+// Узоры плюща: '.' — нет, '1' — один слой, '2' — два слоя
+const VINES = {
+  center:  ['........','........','..1111..','..1111..','..1111..','..1111..','........','........'],
+  heart:   ['........','.11..11.','11111111','11111111','.111111.','..1111..','...11...','........'],
+  frame:   ['11111111','1......1','1......1','1......1','1......1','1......1','1......1','11111111'],
+  bottom:  ['........','........','........','........','........','........','11111111','11111111'],
+  cross:   ['...11...','...11...','...11...','11111111','11111111','...11...','...11...','...11...'],
+  corners2:['221..122','2......2','1......1','........','........','1......1','2......2','221..122'],
+  heart2:  ['........','.22..22.','21122112','21111112','.211112.','..2112..','...22...','........'],
+  frame2:  ['21111112','1......1','1......1','1..11..1','1..11..1','1......1','1......1','21111112'],
+  checker: ['1.1.1.1.','.1.1.1.1','1.1.1.1.','.1.1.1.1','1.1.1.1.','.1.1.1.1','1.1.1.1.','.1.1.1.1'],
+  full:    ['11111111','11111111','11111111','11111111','11111111','11111111','11111111','11111111'],
+  diamond2:['...22...','..2112..','.211112.','21111112','21111112','.211112.','..2112..','...22...'],
+  moon:    ['..1111..','.11.....','11......','11......','11......','11......','.11.....','..1111..'],
+  moon2:   ['..2222..','.22.....','22......','21......','21......','22......','.22.....','..2222..'],
+  checker2:['1.1.1.1.','.1.1.1.1','1.2.2.1.','.1.2.2.1','1.2.2.1.','.1.2.2.1','1.1.1.1.','.1.1.1.1'],
+  cross2:  ['...22...','...11...','...11...','21111112','21111112','...11...','...11...','...22...'],
+};
+
+/* ПАРАМЕТРЫ УРОВНЕЙ — меняйте здесь.
+   m      — число ходов
+   c      — сколько цветов фишек (5 — легче, 6 — сложнее)
+   goals  — цели (все должны быть выполнены):
+            {type:'score', target}        — набрать очки
+            {type:'collect', color, n}    — собрать n фишек цвета color (0 роза, 1 лунный камень, 2 капля, 3 бабочка, 4 ягода, 5 звёздочка)
+            {type:'vine'}                 — очистить весь плющ (узор задаётся в vines)
+            {type:'seed', n}              — опустить n семечек до низа поля
+   stars  — очки для 2★ и 3★ (1★ — за выполнение целей)
+   vines  — имя узора плюща из VINES
+   seeds  — {total — всего семечек, max — одновременно на поле}            */
+const LEVELS = [
+  /* Глава 1 — Пыльная оранжерея */
+  {m:20,c:5,goals:[{type:'score',target:1800}],stars:[2400,3000]},
+  {m:20,c:5,goals:[{type:'score',target:2500}],stars:[3300,4100]},
+  {m:20,c:5,goals:[{type:'collect',color:0,n:18}],stars:[4000,5600]},
+  {m:20,c:5,goals:[{type:'collect',color:3,n:22}],stars:[4000,5600]},
+  {m:22,c:5,vines:'center',goals:[{type:'vine'}],stars:[4400,6200]},
+  {m:20,c:5,goals:[{type:'score',target:3200}],stars:[4200,5100]},
+  {m:20,c:5,goals:[{type:'collect',color:1,n:22},{type:'collect',color:4,n:22}],stars:[4000,5600]},
+  {m:24,c:5,vines:'heart',goals:[{type:'vine'}],stars:[4800,6700]},
+  {m:20,c:5,goals:[{type:'score',target:3800}],stars:[4900,6000]},
+  {m:26,c:5,vines:'frame',goals:[{type:'vine'}],stars:[5200,7300]},
+  /* Глава 2 — Розовая аллея */
+  {m:22,c:5,goals:[{type:'collect',color:0,n:30}],stars:[4400,6200]},
+  {m:22,c:6,goals:[{type:'score',target:3600}],stars:[4700,5800]},
+  {m:25,c:5,seeds:{total:1,max:1},goals:[{type:'seed',n:1}],stars:[5000,7000]},
+  {m:24,c:6,vines:'bottom',goals:[{type:'vine'}],stars:[4800,6700]},
+  {m:22,c:6,goals:[{type:'collect',color:2,n:20},{type:'collect',color:3,n:20}],stars:[4400,6200]},
+  {m:26,c:5,seeds:{total:2,max:2},goals:[{type:'seed',n:2}],stars:[5200,7300]},
+  {m:24,c:6,vines:'cross',goals:[{type:'vine'}],stars:[4800,6700]},
+  {m:22,c:6,goals:[{type:'score',target:4000}],stars:[5200,6400]},
+  {m:24,c:6,goals:[{type:'collect',color:1,n:20},{type:'collect',color:4,n:20},{type:'collect',color:5,n:15}],stars:[4800,6700]},
+  {m:28,c:6,seeds:{total:2,max:2},goals:[{type:'seed',n:2}],stars:[5600,7800]},
+  /* Глава 3 — Пруд кувшинок */
+  {m:28,c:6,vines:'corners2',goals:[{type:'vine'}],stars:[5600,7800]},
+  {m:22,c:6,goals:[{type:'score',target:4300}],stars:[5600,6900]},
+  {m:30,c:6,seeds:{total:3,max:2},goals:[{type:'seed',n:3}],stars:[6000,8400]},
+  {m:24,c:6,goals:[{type:'collect',color:0,n:30}],stars:[4800,6700]},
+  {m:30,c:6,vines:'heart2',goals:[{type:'vine'}],stars:[6000,8400]},
+  {m:26,c:6,goals:[{type:'collect',color:2,n:24},{type:'collect',color:5,n:24}],stars:[5200,7300]},
+  {m:28,c:6,vines:'bottom',seeds:{total:2,max:2},goals:[{type:'seed',n:2},{type:'vine'}],stars:[5600,7800]},
+  {m:22,c:6,goals:[{type:'score',target:4600}],stars:[6000,7400]},
+  {m:30,c:6,vines:'frame2',goals:[{type:'vine'}],stars:[6000,8400]},
+  {m:32,c:6,seeds:{total:3,max:3},goals:[{type:'seed',n:3}],stars:[6400,9000]},
+  /* Глава 4 — Светлячковая роща */
+  {m:24,c:6,goals:[{type:'collect',color:1,n:22},{type:'collect',color:3,n:22},{type:'collect',color:4,n:22}],stars:[4800,6700]},
+  {m:27,c:6,vines:'checker',goals:[{type:'vine'}],stars:[5400,7600]},
+  {m:22,c:6,goals:[{type:'score',target:4500}],stars:[5900,7300]},
+  {m:30,c:6,seeds:{total:3,max:2},goals:[{type:'seed',n:3},{type:'collect',color:0,n:20}],stars:[6000,8400]},
+  {m:32,c:6,vines:'full',goals:[{type:'vine'}],stars:[6400,9000]},
+  {m:26,c:6,goals:[{type:'collect',color:3,n:36}],stars:[5200,7300]},
+  {m:34,c:6,seeds:{total:4,max:3},goals:[{type:'seed',n:4}],stars:[6800,9500]},
+  {m:28,c:6,vines:'diamond2',goals:[{type:'vine'}],stars:[5600,7800]},
+  {m:22,c:6,goals:[{type:'score',target:5000}],stars:[6500,8000]},
+  {m:28,c:6,goals:[{type:'collect',color:0,n:25},{type:'collect',color:1,n:25},{type:'collect',color:2,n:25}],stars:[5600,7800]},
+  /* Глава 5 — Лунный фонтан */
+  {m:29,c:6,vines:'moon2',goals:[{type:'vine'}],stars:[5800,8100]},
+  {m:32,c:6,vines:'bottom',seeds:{total:3,max:3},goals:[{type:'seed',n:3},{type:'vine'}],stars:[6400,9000]},
+  {m:22,c:6,goals:[{type:'score',target:4800}],stars:[6200,7700]},
+  {m:26,c:6,goals:[{type:'collect',color:4,n:35},{type:'collect',color:5,n:35}],stars:[5200,7300]},
+  {m:28,c:6,vines:'checker2',goals:[{type:'vine'}],stars:[5600,7800]},
+  {m:34,c:6,seeds:{total:4,max:3},goals:[{type:'seed',n:4}],stars:[6800,9500]},
+  {m:26,c:6,goals:[{type:'collect',color:0,n:28},{type:'collect',color:3,n:28},{type:'collect',color:5,n:20}],stars:[5200,7300]},
+  {m:30,c:6,vines:'cross2',goals:[{type:'vine'}],stars:[6000,8400]},
+  {m:22,c:6,goals:[{type:'score',target:5000}],stars:[6500,8000]},
+  {m:36,c:6,vines:'moon',seeds:{total:3,max:3},goals:[{type:'seed',n:3},{type:'vine'}],stars:[7200,10000]},
+];
+
+// Главы: фон-тема и место в саду, которое нужно восстановить, чтобы открыть главу
+const CHAPTERS = [
+  { name:'Пыльная оранжерея', theme:'dust',      gate:null,       col:'#a27394' },
+  { name:'Розовая аллея',     theme:'petals',    gate:'alley',    col:'#e0a0b8' },
+  { name:'Пруд кувшинок',     theme:'water',     gate:'pond',     col:'#5fa8a4' },
+  { name:'Светлячковая роща', theme:'fireflies', gate:'grove',    col:'#4f8a5f' },
+  { name:'Лунный фонтан',     theme:'moon',      gate:'fountain', col:'#8a78d8' },
+];
+
+// Места сада: цена в звёздах, после какого уровня доступно, какую главу открывает
+const GARDEN = [
+  { id:'alley',    name:'Розовая аллея',     desc:'Арки из роз, где садовник хранит свои секреты', cost:10, after:10, opens:2, story:'r_alley' },
+  { id:'pond',     name:'Пруд с кувшинками', desc:'Тёмная вода, в которой отражается луна',        cost:14, after:20, opens:3, story:'r_pond' },
+  { id:'gazebo',   name:'Беседка',           desc:'Тихое место, откуда видны все звёзды',          cost:12, after:25, opens:0, story:'r_gazebo' },
+  { id:'grove',    name:'Светлячковая роща', desc:'Деревья, полные светлячков-желаний',            cost:16, after:30, opens:4, story:'r_grove' },
+  { id:'fountain', name:'Лунный фонтан',     desc:'Сердце Сада Снов',                              cost:18, after:40, opens:5, story:'r_fountain' },
+];
+
+// Персонажи диалогов
+const CHARS = {
+  alice:   { name:'Алиса',        init:'А', col:['#ffe2cf','#f29a83'], side:'left' },
+  luna:    { name:'Луна',         svg:'fox', side:'right' },
+  timur:   { name:'Тимур',        init:'Т', col:['#d2f7e9','#4fb393'], side:'right' },
+  grandma: { name:'Бабушка Вера', init:'В', col:['#ffe4ec','#d98aa5'], side:'right' },
+  shadow:  { name:'Тень',         svg:'shadow', side:'right' },
+};
+
+/* СЮЖЕТ. Ключи: intro — вступление; lvN — сцена после победы на уровне N (показывается один раз);
+   r_* — сцена при восстановлении места в саду.
+   Сквозные загадки: ночной гость с инеем на стёклах, шкатулка без ключа с «Колыбельной хранительницы»
+   (её же играет фоновая музыка), подозрительный садовник Тимур, вырванная страница дневника,
+   и главный вопрос — почему бабушка Вера ушла сама. */
+const STORY = {
+  intro: [
+    {who:'alice', text:'Наследство: оранжерея на краю города, ключ под ковриком и записка «Не поливай кактус по средам». Бабушка, ты в своём репертуаре.'},
+    {who:'alice', text:'…Только куда ты пропала три года назад, никому не сказав ни слова?'},
+    {who:'luna',  text:'Наконец-то! Три года жду, пока кто-нибудь протрёт эти стёкла. Лапками, знаешь ли, неудобно.'},
+    {who:'alice', text:'Лиса. Серебряная. Разговаривает. Так, Алиса, ты просто не выспалась в электричке.'},
+    {who:'luna',  text:'Луна, дух-хранитель, очень приятно. Оранжерея — дверь в Сад Снов. Твоя бабушка его хранила, а теперь сад гаснет, а она — где-то по ту сторону.'},
+    {who:'luna',  text:'Хочешь её найти — верни саду свет. Собирай волшебные фишки, а я буду подсказывать. И немножко ворчать.'},
+  ],
+  lv3: [
+    {who:'alice', text:'Луна, на стекле изнутри иней. Узором, как кружево. Сейчас же июль!'},
+    {who:'luna',  text:'…Ночной гость. Приходит, пока мы спим, ничего не берёт. Только смотрит.'},
+    {who:'alice', text:'Звучит совсем не жутко. Спасибо, успокоила.'},
+  ],
+  lv5: [
+    {who:'alice', text:'В комоде шкатулка. Заперта, ключа нет, а внутри что-то тихо звенит — как колыбельная.'},
+    {who:'luna',  text:'Эту мелодию Вера напевала, когда сажала розы. Колыбельная хранительницы.'},
+    {who:'alice', text:'Странно… мне кажется, я её знаю. Только не помню откуда.'},
+    {who:'luna',  text:'Сад отлично умеет прятать воспоминания. Иногда даже от собственных хозяев.'},
+  ],
+  lv8: [
+    {who:'alice', text:'Ночью у калитки стоял мужчина с фонарём. Просто стоял и смотрел на оранжерею.'},
+    {who:'luna',  text:'Это Тимур, садовник. Бывший садовник. Ну, или будущий… В общем, сложный садовник.'},
+    {who:'alice', text:'Он что-то знает о бабушке?'},
+    {who:'luna',  text:'Он знает всё про розы. Насчёт остального — спросишь сама, когда откроем аллею.'},
+  ],
+  lv10: [
+    {who:'alice',   text:'Под горшком с геранью — записка! Бабушкин почерк.'},
+    {who:'grandma', text:'«Милая, если ты это читаешь — я не потерялась. Я ушла сама, так было нужно. Ключ от шкатулки у того, кто не умеет входить в сад».'},
+    {who:'alice',   text:'Ушла САМА?! И что значит «не умеет входить в сад»?'},
+    {who:'luna',    text:'Вера любила загадки больше, чем пирожки. А пирожки она любила очень. Восстанови в саду Розовую аллею — начнём оттуда.'},
+  ],
+  r_alley: [
+    {who:'timur', text:'Говорят, розы зацвели. Сам не вижу — глаза уже не те. Но пахнет так же, как сорок лет назад.'},
+    {who:'alice', text:'Это вы стояли ночью у калитки. Что вы знаете о моей бабушке?'},
+    {who:'timur', text:'Что она не терпела, когда розы подрезают по вторникам. Остальное — не моя тайна.'},
+    {who:'luna',  text:'Он всегда такой. Подозреваю нехватку витамина D и избыток драматизма.'},
+  ],
+  lv13: [
+    {who:'alice', text:'Луна, у Тимура на шее ключик. Маленький, медный — ровно под замок шкатулки.'},
+    {who:'luna',  text:'Может, от сарая?'},
+    {who:'alice', text:'Сарай закрывается на палку, Луна. Я проверяла.'},
+  ],
+  lv15: [
+    {who:'timur', text:'Вы держите секатор совсем как Вера. Неправильно, но с огромным достоинством.'},
+    {who:'alice', text:'Тимур, а почему вы никогда не заходите дальше калитки?'},
+    {who:'timur', text:'…Мне там нечего делать.'},
+    {who:'luna',  text:'Шёпотом: врёт. Уши покраснели. Оказывается, у людей тоже так бывает.'},
+  ],
+  lv18: [
+    {who:'alice', text:'Нашла старое фото: бабушка и молодой Тимур, оба смеются. А на обороте: «Вторник. Он опять подстриг розы».'},
+    {who:'luna',  text:'Ага! Так вот откуда история про вторники.'},
+    {who:'alice', text:'Он был рядом, когда она исчезла? Луна, а вдруг это он…'},
+    {who:'luna',  text:'Не спеши. В этом саду даже тени не те, кем кажутся.'},
+  ],
+  lv20: [
+    {who:'alice', text:'Тимур, хватит тайн. Ключ у вас на шее — от бабушкиной шкатулки?'},
+    {who:'timur', text:'Да. Вера отдала его мне в ту ночь: «Передай Алисе, когда она увидит розы». Я не вхожу в сад, потому что не вижу его. Для меня здесь пустырь.'},
+    {who:'timur', text:'Три года я поливаю пустоту, потому что она попросила. Держи ключ. И ищи там, где отражается луна.'},
+    {who:'luna',  text:'…Ладно, беру свои слова про витамины назад. Нам нужен пруд.'},
+  ],
+  r_pond: [
+    {who:'alice', text:'Кувшинки раскрылись, а на дне — бабушкин дневник! Сухой, будто ждал меня.'},
+    {who:'luna',  text:'Вода в Саду Снов бережёт то, что важно. А ещё она бережёт мои лапы от купания, так что доставай сама.'},
+    {who:'alice', text:'Тут карта сада. И… одна страница вырвана. Совсем недавно — край ещё свежий.'},
+    {who:'luna',  text:'Хм. Мыши, наверное. Очень образованные мыши.'},
+  ],
+  lv23: [
+    {who:'alice', text:'Ключ подошёл! Шкатулка открылась… но внутри пусто. Только колыбельная играет громче.'},
+    {who:'luna',  text:'Не пусто. Там лежит желание. Его просто не видно, пока его не вспомнят.'},
+    {who:'alice', text:'Чьё желание?'},
+    {who:'luna',  text:'Того, кто его загадал. Слушай мелодию — она подскажет.'},
+  ],
+  lv25: [
+    {who:'grandma', text:'«День 112. Ночной гость снова приходил к фонтану. Он не злой — он собирает то, что люди забыли загадать до конца».'},
+    {who:'alice',   text:'Ночной гость… тот, кто оставляет иней на стёклах?'},
+    {who:'luna',    text:'Его зовут Тень. И, Алиса… давай пока не ходить к фонтану ночью. И вообще к фонтану. И вообще ночью.'},
+  ],
+  lv28: [
+    {who:'alice', text:'Луна, ты уже третий раз переводишь разговор про вырванную страницу на пирожки.'},
+    {who:'luna',  text:'Пирожки — очень важная тема!'},
+    {who:'alice', text:'Луна.'},
+    {who:'luna',  text:'…Дойдём до рощи — расскажу. Обещаю. А лисы обещания держат. В основном.'},
+  ],
+  lv30: [
+    {who:'alice', text:'На карте за прудом — роща со светлячками. И бабушкиной рукой: «Сюда — только с тем, кто помнит».'},
+    {who:'timur', text:'Вера уходила туда каждое полнолуние. В последнюю ночь сказала: «Если не вернусь — значит, держу обещание». Я тогда не понял.'},
+    {who:'luna',  text:'Восстанови рощу. И возьми фонарик… хотя нет, у тебя есть я. Я светлее и пушистее.'},
+  ],
+  r_gazebo: [
+    {who:'timur', text:'Говоришь, здесь теперь беседка? Я её не вижу… но я её строил. Сорок лет назад, для Веры.'},
+    {who:'alice', text:'Вы построили беседку в саду, которого не видите?'},
+    {who:'timur', text:'Тогда видел — пока верил в чудеса. Потом вырос, испугался, и сад для меня закрылся. А Вера всё равно пила здесь чай. Говорила, что я сижу рядом.'},
+    {who:'luna',  text:'Ох. Что-то в глаз попало. Пыльца, наверное. Очень сентиментальная пыльца.'},
+  ],
+  r_grove: [
+    {who:'alice',  text:'Светлячки… их сотни. И каждый мерцает так, будто что-то шепчет.'},
+    {who:'shadow', text:'Это не светлячки. Это желания. Ваши, людские. Загаданные — и брошенные на полпути.'},
+    {who:'alice',  text:'Ты — ночной гость. Это ты оставляла иней на стёклах.'},
+    {who:'shadow', text:'Я смотрела на тебя. От тебя пахнет знакомым желанием. Очень старым.'},
+  ],
+  lv33: [
+    {who:'alice', text:'Луна. Роща. Ты обещала.'},
+    {who:'luna',  text:'Страница у меня. Читай: «Хранительница может уйти к Тени, только если сад найдёт новую. Иначе сад умрёт».'},
+    {who:'luna',  text:'Вера ушла к Тени сама — возвращать ей забытые желания. А сад позвал тебя на её место. Я спрятала страницу, потому что боялась, что и ты исчезнешь.'},
+    {who:'alice', text:'Глупая пушистая лиса. Я никуда не денусь.'},
+  ],
+  lv35: [
+    {who:'shadow', text:'Вера обещала вернуться ко мне — и вернулась. Она хорошая. Она держит обещания.'},
+    {who:'alice',  text:'Что она тебе обещала?'},
+    {who:'shadow', text:'Заплатить за чужое желание. Девочка семи лет, больная бабушка, ночь, монетка в фонтане. Желание сбылось, а девочка его забыла.'},
+    {who:'alice',  text:'…Это была я.'},
+  ],
+  lv38: [
+    {who:'luna',  text:'Алиса, я тоже должна сказать правду. Совсем всю.'},
+    {who:'luna',  text:'Я — желание. Маленькая Вера однажды загадала: «Хочу волшебного друга». И появилась я. Мы с Тенью из одного теста — только меня не забыли.'},
+    {who:'alice', text:'Значит, ты — бабушкино желание, которое сбылось?'},
+    {who:'luna',  text:'Самое удачное, между прочим. Скромность — тоже моя черта.'},
+  ],
+  lv40: [
+    {who:'shadow', text:'Я ухожу к фонтану. Там все забытые желания — и там Вера. Хочешь её вернуть — вспомни своё.'},
+    {who:'alice',  text:'Вспомню. Я больше не хочу ничего забывать.'},
+    {who:'luna',   text:'Вот за это, Алиса, сад тебя и выбрал. Ну и за то, что ты не боишься говорящих лис.'},
+  ],
+  r_fountain: [
+    {who:'alice',   text:'Фонтан проснулся. Вода светится, как лунная дорожка, а на дне — тысячи монеток.'},
+    {who:'grandma', text:'Алиса?.. Это ты? Не прыгай за мной, милая. Просто вспомни.'},
+    {who:'shadow',  text:'Если ты её заберёшь, у меня никого не останется. Все снова забудут.'},
+    {who:'alice',   text:'Тогда мы не будем тебя забывать. Ни я, ни сад.'},
+  ],
+  lv43: [
+    {who:'alice', text:'Колыбельная играет сама… Я вспомнила! Бабушка пела её, когда я болела и боялась темноты.'},
+    {who:'luna',  text:'А ты пела её бабушке, когда заболела она. В ту ночь у фонтана.'},
+    {who:'alice', text:'Я загадала, чтобы она поправилась… и через неделю забыла. Дети всегда забывают, когда всё хорошо.'},
+  ],
+  lv45: [
+    {who:'shadow', text:'Я помню каждое желание. «Хочу щенка». «Хочу увидеть море». «Хочу, чтобы папа пришёл пораньше»…'},
+    {who:'shadow', text:'Они не плохие. Просто никто не сказал им «спасибо», когда они сбылись. И они остались мёрзнуть здесь.'},
+    {who:'alice',  text:'Тогда мы скажем. Все вместе.'},
+  ],
+  lv48: [
+    {who:'timur', text:'Алиса! Я вижу калитку. И розы. И беседку! Впервые за сорок лет!'},
+    {who:'luna',  text:'Сад раскрывается тем, кто снова верит. Даже упрямым садовникам.'},
+    {who:'timur', text:'Тогда и я признаюсь. В ту ночь, когда Вера ушла, я загадал, чтобы она вернулась. И так и не сказал ей самого главного.'},
+  ],
+  lv50: [
+    {who:'alice',   text:'Спасибо тебе, моё желание. Ты сбылось: бабушка поправилась, а я выросла. Я тебя помню.'},
+    {who:'shadow',  text:'…Как тепло. Тысячи «спасибо» сразу. Я больше не Тень. Я — ночь, в которую загадывают желания. И теперь я буду светить.'},
+    {who:'grandma', text:'Алиса! Девочка моя… как ты выросла. И как хорошо ты подстригаешь розы.'},
+    {who:'timur',   text:'Только не по вторникам, Вера. Я помню.'},
+    {who:'grandma', text:'Тимур? Ты видишь сад?.. Ну наконец-то. Чайник поставишь? И скажи уже, что хотел сказать сорок лет назад.'},
+    {who:'luna',    text:'Сад Снов цветёт, Вера дома, а у сада новая хранительница — и совсем не одинокая. Добро пожаловать домой, Алиса.'},
+  ],
+};
+// Подсказки-обучение от Луны в начале уровней (показываются один раз)
+const TIPS = {
+  1:'Проведи пальцем по фишке к соседней — они поменяются местами. Собери три одинаковые в ряд! Я покажу, где.',
+  2:'Собери четыре в ряд — получится Лепесток-ракета. Она сметает целый ряд или столбец. Фыр-р-р!',
+  3:'Видишь цель вверху? Собери нужные фишки, пока не кончились ходы. А звёзды дают за очки.',
+  4:'Сложи фишки буквой Т или Г — выйдет Цветочная бомба. Бабах — и поляна 3×3 чистая!',
+  5:'Плющ опутал клетки. Собирай совпадения прямо на них — и плющ исчезнет.',
+  6:'Держи волшебство: Лунный жезл убирает любую фишку, а Ветерок перемешивает поле. Кнопки внизу.',
+  7:'Пять в ряд — Лунная радуга! Поменяй её с любой фишкой, и все такие фишки исчезнут.',
+  8:'Секрет хранительниц: поменяй местами два бонуса — получится усиленное волшебство!',
+  13:'Это семечко. Опусти его до самого низа поля — там оно прорастёт. Убирай фишки под ним!',
+  21:'Тёмный плющ упрямый — его нужно задеть дважды.',
+};
+const COMBO_WORDS = ['', '', 'Чудесно!', 'Волшебно!', 'Невероятно!'];
+const WIN_WORDS = ['Чудесно!', 'Волшебно!', 'Прекрасно!', 'Блестяще!'];
+
+/* =========================================================
+   6. ГРАФИКА: SVG-фишки, иконки, портреты
+   ========================================================= */
+// Цвета фишек: светлый блик, основной, тёмный край
+const GEM_COLORS = [
+  ['#ffe0ea','#ff76a4','#b8245a'], // роза
+  ['#ffffff','#bccaff','#5560b5'], // лунный камень
+  ['#e4fff7','#4fd9c2','#0f8a7f'], // капля росы
+  ['#fff1d8','#ffaa6b','#c65520'], // бабочка
+  ['#f3d9ff','#ab64ec','#5a2194'], // ягода
+  ['#fffbe0','#ffd54f','#c98710'], // звёздочка
+];
+// Цвета частиц: 0–5 фишки, 6 белый, 7 зелёный (плющ), 8 золото
+const GLOW_COLS = ['#ff8fb5','#c6d0ff','#7fe8d4','#ffb886','#c48af0','#ffe07a','#ffffff','#9be8b4','#ffd27a'];
+const RAINBOW_COLS = ['#ff8fab','#ffb86b','#ffe46b','#8ff0b0','#8fc8ff','#c49bff'];
+
+function gemSVG(i){
+  const [l, m, d] = GEM_COLORS[i];
+  const defs = `<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="40" cy="32" r="66"><stop offset="0" stop-color="${l}"/><stop offset=".48" stop-color="${m}"/><stop offset="1" stop-color="${d}"/></radialGradient>`
+    + `<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>`;
+  const shadow = `<ellipse cx="50" cy="93" rx="30" ry="5" fill="#000" opacity=".22"/>`;
+  let body = '';
+  // Приём «обводка снизу + заливка сверху» даёт аккуратный контур только по внешнему краю
+  if (i === 0){ // роза
+    let sh = '';
+    for (let k = 0; k < 5; k++){ const a = -Math.PI / 2 + k * 2 * Math.PI / 5; sh += `<circle cx="${(50 + Math.cos(a) * 20).toFixed(1)}" cy="${(51 + Math.sin(a) * 20).toFixed(1)}" r="21"/>`; }
+    sh += `<circle cx="50" cy="51" r="23"/>`;
+    body = `<path d="M30 80 Q16 88 10 76 Q24 68 36 74Z M70 80 Q84 88 90 76 Q76 68 64 74Z" fill="#6fcf97" stroke="#2f7d55" stroke-width="2.5"/>`
+      + `<g fill="${d}" stroke="${d}" stroke-width="7">${sh}</g><g fill="url(#g)">${sh}</g>`
+      + `<g fill="none" stroke="${d}" stroke-opacity=".55" stroke-width="3.2" stroke-linecap="round"><path d="M50 36 C66 36 68 58 52 62 C40 64 36 50 46 46 C54 43 57 52 51 54"/><path d="M32 44 Q29 58 40 67"/><path d="M68 44 Q71 58 60 67"/></g>`;
+  } else if (i === 1){ // лунный камень
+    body = `<polygon points="50,7 88,29 88,71 50,93 12,71 12,29" fill="url(#g)" stroke="${d}" stroke-width="5" stroke-linejoin="round"/>`
+      + `<polygon points="50,27 70,39 70,61 50,73 30,61 30,39" fill="#fff" fill-opacity=".28"/>`
+      + `<g stroke="#fff" stroke-opacity=".5" stroke-width="1.6"><line x1="50" y1="7" x2="50" y2="27"/><line x1="88" y1="29" x2="70" y2="39"/><line x1="88" y1="71" x2="70" y2="61"/><line x1="50" y1="93" x2="50" y2="73"/><line x1="12" y1="71" x2="30" y2="61"/><line x1="12" y1="29" x2="30" y2="39"/></g>`
+      + `<polygon points="12,29 50,7 50,27 30,39" fill="#fff" fill-opacity=".3"/>`
+      + `<path d="M57 37 A14 14 0 1 0 57 63 A11 11 0 1 1 57 37Z" fill="#fff" fill-opacity=".9"/>`;
+  } else if (i === 2){ // капля росы
+    body = `<path d="M50 6 C57 19 82 42 82 61 A32 30 0 0 1 18 61 C18 42 43 19 50 6Z" fill="url(#g)" stroke="${d}" stroke-width="5" stroke-linejoin="round"/>`
+      + `<path d="M30 62 Q29 46 41 34" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="5.5" stroke-linecap="round"/><circle cx="64" cy="73" r="5" fill="#fff" fill-opacity=".5"/>`;
+  } else if (i === 3){ // бабочка
+    const w = `<ellipse cx="31" cy="37" rx="20" ry="25" transform="rotate(-28 31 37)"/><ellipse cx="69" cy="37" rx="20" ry="25" transform="rotate(28 69 37)"/><ellipse cx="35" cy="69" rx="14" ry="17" transform="rotate(25 35 69)"/><ellipse cx="65" cy="69" rx="14" ry="17" transform="rotate(-25 65 69)"/>`;
+    body = `<g fill="${d}" stroke="${d}" stroke-width="7">${w}</g><g fill="url(#g)">${w}</g>`
+      + `<g fill="#fff" fill-opacity=".6"><circle cx="27" cy="34" r="6"/><circle cx="73" cy="34" r="6"/><circle cx="34" cy="72" r="4"/><circle cx="66" cy="72" r="4"/></g>`
+      + `<rect x="46" y="27" width="8" height="52" rx="4" fill="${d}"/>`
+      + `<path d="M48 28 Q42 13 34 11 M52 28 Q58 13 66 11" fill="none" stroke="${d}" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="11" r="3.5" fill="${d}"/><circle cx="66" cy="11" r="3.5" fill="${d}"/>`;
+  } else if (i === 4){ // ягода
+    const pos = [[36,38],[50,36],[64,38],[29,52],[43,52],[57,52],[71,52],[36,66],[50,66],[64,66],[43,79],[57,79]];
+    const cs = pos.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11"/>`).join('');
+    body = `<g fill="${d}" stroke="${d}" stroke-width="6">${cs}</g><g fill="url(#g)">${cs}</g>`
+      + `<g fill="#fff" fill-opacity=".6">${pos.map(([x, y]) => `<circle cx="${x - 3.5}" cy="${y - 4}" r="2.6"/>`).join('')}</g>`
+      + `<path d="M50 30 L39 16 L50 22 L52 9 L56 22 L67 16 Z" fill="#7ad39b" stroke="#2f7d55" stroke-width="2.5" stroke-linejoin="round"/>`;
+  } else { // звёздочка
+    const pts = [];
+    for (let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 20 : 41; pts.push((50 + Math.cos(a) * r).toFixed(1) + ',' + (54 + Math.sin(a) * r).toFixed(1)); }
+    const p = pts.join(' ');
+    body = `<polygon points="${p}" fill="${d}" stroke="${d}" stroke-width="12" stroke-linejoin="round"/>`
+      + `<polygon points="${p}" fill="url(#g)" stroke="url(#g)" stroke-width="5" stroke-linejoin="round"/>`
+      + `<path d="M50 40 L53 50 L63 52 L53 55 L50 65 L47 55 L37 52 L47 50Z" fill="#fff" fill-opacity=".55"/>`;
+  }
+  const gloss = `<ellipse cx="38" cy="27" rx="14" ry="7" transform="rotate(-25 38 27)" fill="url(#h)"/><circle cx="67" cy="24" r="3" fill="#fff" opacity=".85"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${defs}${shadow}${body}${gloss}</svg>`;
+}
+
+function rainbowSVG(){
+  const arcs = RAINBOW_COLS.map((c, k) => `<circle cx="50" cy="86" r="${46 - k * 6}" stroke="${c}"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>
+  <radialGradient id="g" gradientUnits="userSpaceOnUse" cx="40" cy="32" r="66"><stop offset="0" stop-color="#6a5ed0"/><stop offset="1" stop-color="#17123a"/></radialGradient>
+  <clipPath id="c"><circle cx="50" cy="50" r="40"/></clipPath>
+  <linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+  <ellipse cx="50" cy="93" rx="30" ry="5" fill="#000" opacity=".22"/>
+  <circle cx="50" cy="50" r="42" fill="url(#g)" stroke="#f6d38d" stroke-width="4"/>
+  <g clip-path="url(#c)" fill="none" stroke-width="6" opacity=".95">${arcs}</g>
+  <path d="M60 20 A21 21 0 1 0 76 58 A17 17 0 1 1 60 20Z" fill="#fff6c8"/>
+  <g fill="#fff"><circle cx="28" cy="38" r="2"/><circle cx="36" cy="24" r="1.4"/><circle cx="74" cy="72" r="1.6"/></g>
+  <ellipse cx="38" cy="25" rx="14" ry="7" transform="rotate(-25 38 25)" fill="url(#h)"/></svg>`;
+}
+function seedSVG(){
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>
+  <radialGradient id="g" gradientUnits="userSpaceOnUse" cx="42" cy="44" r="46"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#e6b25a"/><stop offset="1" stop-color="#8f521a"/></radialGradient>
+  <radialGradient id="w"><stop offset="0" stop-color="#fff2b0" stop-opacity=".7"/><stop offset="1" stop-color="#fff2b0" stop-opacity="0"/></radialGradient></defs>
+  <circle cx="50" cy="54" r="46" fill="url(#w)"/>
+  <ellipse cx="50" cy="92" rx="24" ry="4" fill="#000" opacity=".2"/>
+  <path d="M50 32 C72 32 80 54 73 72 C66 88 34 88 27 72 C20 54 28 32 50 32Z" fill="url(#g)" stroke="#7a4214" stroke-width="4"/>
+  <path d="M50 40 Q45 58 50 78" stroke="#7a4214" stroke-opacity=".35" stroke-width="3" fill="none"/>
+  <path d="M50 33 Q47 18 36 13 Q50 10 54 25 Q60 11 74 14 Q62 22 53 33Z" fill="#7ad39b" stroke="#2f7d55" stroke-width="2.5" stroke-linejoin="round"/>
+  <ellipse cx="40" cy="46" rx="7" ry="4" transform="rotate(-30 40 46)" fill="#fff" opacity=".7"/></svg>`;
+}
+// Оверлеи бонусов (рисуются поверх фишки)
+function rocketSVG(vertical){
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+  <g ${vertical ? 'transform="rotate(90 50 50)"' : ''}>
+  <rect x="2" y="38" width="96" height="24" rx="12" fill="url(#b)"/>
+  <path d="M2 50 Q14 36 24 40 Q18 50 24 60 Q14 64 2 50Z M98 50 Q86 36 76 40 Q82 50 76 60 Q86 64 98 50Z" fill="#fff" stroke="#ffd6e8" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M32 50 h36" stroke="#fff" stroke-width="3.5" stroke-dasharray="3 7" stroke-linecap="round"/></g></svg>`;
+}
+function bombAuraSVG(){
+  let p = '';
+  for (let k = 0; k < 8; k++) p += `<ellipse cx="50" cy="7" rx="6" ry="9" transform="rotate(${k * 45} 50 50)"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="#fff" fill-opacity=".9" stroke="#ffc2d8" stroke-width="1.5">${p}</g>
+  <circle cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 7" stroke-opacity=".9"/></svg>`;
+}
+// Плющ: подложка клетки и листочки поверх фишки
+function vineBackSVG(l){
+  const dk = l === 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect x="4" y="4" width="92" height="92" rx="18" fill="${dk ? '#1c5638' : '#2f7d55'}" fill-opacity="${dk ? .9 : .62}" stroke="${dk ? '#b5f0c8' : '#7ad39b'}" stroke-width="${dk ? 5 : 3}" stroke-opacity=".9"/>
+  <path d="M8 72 C30 52 40 92 60 72 S90 60 94 40" fill="none" stroke="${dk ? '#9be8b4' : '#7ad39b'}" stroke-width="3" opacity=".7"/>
+  <g fill="${dk ? '#3c9a68' : '#5fbf86'}"><path d="M12 30 q10-12 20 0 q-10 12-20 0z"/><path d="M62 16 q10-12 20 0 q-10 12-20 0z"/><path d="M60 84 q10-12 20 0 q-10 12-20 0z"/><path d="M16 84 q8-10 16 0 q-8 10-16 0z"/></g></svg>`;
+}
+function vineFrontSVG(l){
+  const extra = l === 2 ? `<path d="M98 14 q-8-12-22-8 q8 12 22 8z"/><path d="M2 86 q8 12 22 8 q-8-12-22-8z"/>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g stroke="#1f5a3c" stroke-width="2" fill="${l === 2 ? '#6fcf8f' : '#8fe0a8'}">
+  <path d="M2 14 q8-12 22-8 q-8 12-22 8z"/><path d="M14 2 q12 4 10 18 q-12-4-10-18z"/><path d="M98 86 q-8 12-22 8 q8-12 22-8z"/><path d="M86 98 q-12-4-10-18 q12 4 10 18z"/>${extra}</g>
+  <path d="M4 4 q10 6 6 14" stroke="#9be8b4" stroke-width="2" fill="none"/></svg>`;
+}
+const LEAF_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M18 82 C18 40 50 14 86 14 C86 52 60 82 18 82Z" fill="#7ad39b" stroke="#2f7d55" stroke-width="6" stroke-linejoin="round"/><path d="M18 82 Q50 52 74 26" stroke="#2f7d55" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="56" cy="34" rx="9" ry="4" transform="rotate(-40 56 34)" fill="#fff" opacity=".6"/></svg>`;
+
+// Портрет лисы Луны
+const FOX_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs>
+<radialGradient id="fbg" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#7c6ad8"/><stop offset="1" stop-color="#241b57"/></radialGradient>
+<linearGradient id="ffur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e2dcff"/><stop offset="1" stop-color="#b3a8e8"/></linearGradient></defs>
+<circle cx="60" cy="60" r="57" fill="url(#fbg)" stroke="#fff" stroke-opacity=".85" stroke-width="4"/>
+<g fill="#fff" opacity=".8"><circle cx="22" cy="34" r="1.6"/><circle cx="98" cy="30" r="1.3"/><circle cx="96" cy="88" r="1.5"/><circle cx="18" cy="80" r="1.2"/></g>
+<path d="M30 22 L52 50 L26 60Z" fill="url(#ffur)" stroke="#9d8fe0" stroke-width="2" stroke-linejoin="round"/>
+<path d="M90 22 L68 50 L94 60Z" fill="url(#ffur)" stroke="#9d8fe0" stroke-width="2" stroke-linejoin="round"/>
+<path d="M33 30 L46 48 L31 54Z M87 30 L74 48 L89 54Z" fill="#ffc2d8"/>
+<path d="M60 102 C40 102 22 88 18 68 C16 57 24 47 34 45 C44 43 52 47 60 47 C68 47 76 43 86 45 C96 47 104 57 102 68 C98 88 80 102 60 102Z" fill="url(#ffur)" stroke="#9d8fe0" stroke-width="2"/>
+<path d="M60 104 C48 104 34 96 28 82 C40 86 50 84 60 94 C70 84 80 86 92 82 C86 96 72 104 60 104Z" fill="#fff"/>
+<path d="M52 56 A9 9 0 1 0 64 50 A7 7 0 1 1 52 56Z" fill="#f6d38d"/>
+<ellipse cx="45" cy="70" rx="5" ry="6.5" fill="#2a2160"/><ellipse cx="75" cy="70" rx="5" ry="6.5" fill="#2a2160"/>
+<circle cx="46.5" cy="67.5" r="1.8" fill="#fff"/><circle cx="76.5" cy="67.5" r="1.8" fill="#fff"/>
+<ellipse cx="60" cy="86" rx="4.5" ry="3.2" fill="#2a2160"/>
+<path d="M60 89 Q56 94 52 92 M60 89 Q64 94 68 92" stroke="#2a2160" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<ellipse cx="36" cy="80" rx="5" ry="3" fill="#ffb3cc" opacity=".6"/><ellipse cx="84" cy="80" rx="5" ry="3" fill="#ffb3cc" opacity=".6"/></svg>`;
+
+// Портрет Тени
+const SHADOW_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs>
+<radialGradient id="sbg" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#3a2a6a"/><stop offset="1" stop-color="#0c0820"/></radialGradient>
+<linearGradient id="sw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b3f99"/><stop offset="1" stop-color="#1a1036" stop-opacity=".2"/></linearGradient>
+<radialGradient id="se"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#d9c6ff"/><stop offset="1" stop-color="#9d7bff" stop-opacity="0"/></radialGradient></defs>
+<circle cx="60" cy="60" r="57" fill="url(#sbg)" stroke="#b9a3ff" stroke-opacity=".7" stroke-width="4"/>
+<path d="M60 20 C84 20 96 42 94 64 C92 84 100 96 106 104 C90 106 80 100 74 94 C70 104 62 110 50 108 C56 100 54 94 50 90 C38 98 26 96 16 90 C28 84 27 72 27 62 C27 40 38 20 60 20Z" fill="url(#sw)"/>
+<circle cx="48" cy="58" r="10" fill="url(#se)"/><circle cx="72" cy="58" r="10" fill="url(#se)"/>
+<ellipse cx="48" cy="58" rx="4" ry="2.5" fill="#fff"/><ellipse cx="72" cy="58" rx="4" ry="2.5" fill="#fff"/></svg>`;
+
+// Заставка: лиса на фоне луны
+const SPLASH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs>
+<radialGradient id="sm" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#fffbea"/><stop offset=".7" stop-color="#ffe9c4"/><stop offset="1" stop-color="#f3c98f"/></radialGradient>
+<radialGradient id="sg"><stop offset="0" stop-color="#ffe6f2" stop-opacity=".55"/><stop offset="1" stop-color="#cbb8ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#ddd5ff"/><stop offset="1" stop-color="#a99be6"/></linearGradient></defs>
+<circle cx="104" cy="88" r="98" fill="url(#sg)"/>
+<circle cx="104" cy="86" r="62" fill="url(#sm)"/>
+<g fill="#e9c58a" opacity=".45"><circle cx="84" cy="70" r="8"/><circle cx="122" cy="104" r="11"/><circle cx="120" cy="64" r="5"/></g>
+<path d="M128 178 C166 182 190 152 176 118 C168 100 150 100 148 116 C160 128 160 152 130 162Z" fill="url(#sf)" stroke="#8f80d6" stroke-width="2"/>
+<path d="M170 128 C178 140 176 160 160 170 C168 156 168 142 160 132Z" fill="#fff"/>
+<path d="M78 180 C66 152 74 120 94 104 C106 95 124 100 130 118 C136 142 134 166 128 180Z" fill="url(#sf)" stroke="#8f80d6" stroke-width="2"/>
+<path d="M88 116 C78 108 74 96 78 84 L70 60 L92 76 C98 74 106 74 112 78 L128 58 L124 84 C128 98 120 112 106 118 C99 121 93 120 88 116Z" fill="url(#sf)" stroke="#8f80d6" stroke-width="2" stroke-linejoin="round"/>
+<path d="M74 66 L88 78 L80 84Z M124 66 L112 79 L121 85Z" fill="#ffc2d8"/>
+<path d="M92 112 C96 118 104 118 108 112 C104 116 96 116 92 112Z" fill="#fff"/>
+<path d="M88 92 q4 -4 8 0 M104 92 q4 -4 8 0" stroke="#2a2160" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<ellipse cx="100" cy="104" rx="3.6" ry="2.6" fill="#2a2160"/>
+<path d="M95 80 A6 6 0 1 0 104 76 A5 5 0 1 1 95 80Z" fill="#f6d38d"/>
+<g><circle cx="40" cy="176" r="7" fill="#ffb3cc"/><circle cx="52" cy="182" r="6" fill="#cbb8ff"/><circle cx="30" cy="186" r="5" fill="#a9f1da"/><circle cx="150" cy="190" r="6" fill="#ffd27a"/><circle cx="64" cy="190" r="5" fill="#ffc9ad"/></g>
+<g fill="#fff"><path d="M30 40 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z"/><path d="M176 40 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z"/><circle cx="20" cy="110" r="1.6"/><circle cx="186" cy="80" r="1.4"/></g></svg>`;
+
+// Небольшие иконки интерфейса
+let starUid = 0;          // у каждой звезды свой id градиента — иначе одинаковые id ломают отрисовку
+const ICON = {
+  heart:`<svg class="ic" viewBox="0 0 24 24"><path fill="#ff7aa2" stroke="#fff" stroke-width="1.2" d="M12 21s-7.5-4.6-9.8-9.3C.6 8.2 2.8 4 6.9 4c2.1 0 3.7 1.1 5.1 3 1.4-1.9 3-3 5.1-3 4.1 0 6.3 4.2 4.7 7.7C19.5 16.4 12 21 12 21z"/></svg>`,
+  star:`<svg class="ic" viewBox="0 0 24 24"><path fill="#ffd56b" stroke="#fff6d8" stroke-width="1" stroke-linejoin="round" d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>`,
+  get starBig(){ const id = 'sbg' + (++starUid); return `<svg viewBox="0 0 24 24"><defs><radialGradient id="${id}" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd54f"/><stop offset="1" stop-color="#e09a1a"/></radialGradient></defs><path fill="url(#${id})" stroke="#fff6d8" stroke-width=".8" stroke-linejoin="round" d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/><ellipse cx="9.5" cy="8.5" rx="2" ry="1" fill="#fff" opacity=".8" transform="rotate(-30 9.5 8.5)"/></svg>`; },
+  pause:`<svg class="ic" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>`,
+  sndOn:`<svg class="ic" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+  sndOff:`<svg class="ic" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  gift:`<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="10" width="17" height="11" rx="2" fill="#ff9ec0"/><rect x="2.5" y="7" width="19" height="4.5" rx="1.5" fill="#ffc2d8"/><rect x="10.5" y="7" width="3" height="14" fill="#ffe08a"/><path d="M12 7C9.5 2.5 5.5 4 7.5 7M12 7c2.5-4.5 6.5-3 4.5 0" stroke="#ffe08a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+  flower:`<svg class="ic" viewBox="0 0 24 24"><g fill="#ff8fb1"><circle cx="12" cy="6.5" r="4"/><circle cx="17.2" cy="10.3" r="4"/><circle cx="15.2" cy="16.4" r="4"/><circle cx="8.8" cy="16.4" r="4"/><circle cx="6.8" cy="10.3" r="4"/></g><circle cx="12" cy="12" r="3.2" fill="#ffe08a"/></svg>`,
+  back:`<svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  lock:`<svg class="ic lk" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>`,
+  wand:`<svg class="ic" viewBox="0 0 24 24"><path d="M4 20L14 10" stroke="#e8d6ff" stroke-width="2.6" stroke-linecap="round"/><path d="M17 2.5l1.3 3.2 3.2 1.3-3.2 1.3L17 11.5l-1.3-3.2L12.5 7l3.2-1.3z" fill="#ffe08a"/><circle cx="7" cy="6" r="1.2" fill="#fff"/><circle cx="20" cy="15" r="1" fill="#fff"/></svg>`,
+  wind:`<svg class="ic" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7" stroke="#a9f1da" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
+  music:`<svg class="ic" viewBox="0 0 24 24"><path d="M9 17V5l10-2v12" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><ellipse cx="6.5" cy="17.5" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="16.5" cy="15.5" rx="3" ry="2.5" fill="currentColor"/></svg>`,
+  play:`<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".2"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>`,
+};
+const GIFT_BIG = `<svg viewBox="0 0 100 100"><rect x="14" y="42" width="72" height="50" rx="8" fill="#ff9ec0"/><rect x="14" y="42" width="72" height="50" rx="8" fill="#fff" opacity=".12"/><rect x="8" y="30" width="84" height="18" rx="6" fill="#ffc2d8"/><rect x="44" y="30" width="12" height="62" fill="#ffe08a"/><path d="M50 30C40 8 18 14 30 30M50 30c10-22 32-16 20 0" stroke="#ffe08a" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="26" cy="58" r="3" fill="#fff" opacity=".7"/></svg>`;
+
+/* ---------- Загрузка SVG в Image и растеризация в спрайты ---------- */
+const IMG = {}, SPR = {};
+let GEM_URI = [], LEAF_URI = '', SEED_URI = '';
+function svgImg(svg){ return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = svgUri(svg); }); }
+async function loadArt(){
+  GEM_URI = GEM_COLORS.map((_, i) => svgUri(gemSVG(i)));
+  LEAF_URI = svgUri(LEAF_SVG); SEED_URI = svgUri(seedSVG());
+  const [gems, rainbow, seed, rh, rv, bomb, vb1, vb2, vf1, vf2] = await Promise.all([
+    Promise.all(GEM_COLORS.map((_, i) => svgImg(gemSVG(i)))), svgImg(rainbowSVG()), svgImg(seedSVG()),
+    svgImg(rocketSVG(false)), svgImg(rocketSVG(true)), svgImg(bombAuraSVG()),
+    svgImg(vineBackSVG(1)), svgImg(vineBackSVG(2)), svgImg(vineFrontSVG(1)), svgImg(vineFrontSVG(2)) ]);
+  Object.assign(IMG, { gems, rainbow, seed, rh, rv, bomb, vb1, vb2, vf1, vf2 });
+}
+function raster(im, size){ const c = document.createElement('canvas'); c.width = c.height = size; if (im) c.getContext('2d').drawImage(im, 0, 0, size, size); return c; }
+function makeGlow(col, s){
+  const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); const [r, g, b] = hexRgb(col);
+  const gr = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.2, `rgba(${r},${g},${b},.95)`); gr.addColorStop(.48, `rgba(${r},${g},${b},.32)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  x.fillStyle = gr; x.fillRect(0, 0, s, s); return c;
+}
+function makeSparkle(s){
+  const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); x.translate(s / 2, s / 2);
+  const gr = x.createRadialGradient(0, 0, 0, 0, 0, s / 2); gr.addColorStop(0, '#fff'); gr.addColorStop(.4, 'rgba(255,240,210,.9)'); gr.addColorStop(1, 'rgba(255,220,240,0)');
+  x.fillStyle = gr; x.beginPath(); for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, r = i % 2 ? s * .09 : s * .5; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); return c;
+}
+function makeBeam(h){
+  const c = document.createElement('canvas'); c.width = h ? 8 : 64; c.height = h ? 64 : 8; const x = c.getContext('2d');
+  const gr = h ? x.createLinearGradient(0, 0, 0, 64) : x.createLinearGradient(0, 0, 64, 0);
+  gr.addColorStop(0, 'rgba(200,170,255,0)'); gr.addColorStop(.3, 'rgba(220,190,255,.7)'); gr.addColorStop(.5, 'rgba(255,255,255,1)'); gr.addColorStop(.7, 'rgba(255,190,220,.7)'); gr.addColorStop(1, 'rgba(255,170,210,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height); return c;
+}
+function makePetal(){
+  const c = document.createElement('canvas'); c.width = 32; c.height = 22; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(12, 8, 1, 16, 11, 16); gr.addColorStop(0, '#fff0f6'); gr.addColorStop(.6, '#ffb3cc'); gr.addColorStop(1, '#e77fa5');
+  x.fillStyle = gr; x.beginPath(); x.moveTo(2, 11); x.quadraticCurveTo(16, -4, 30, 11); x.quadraticCurveTo(16, 26, 2, 11); x.fill(); return c;
+}
+
+/* =========================================================
+   7. АНИМИРОВАННЫЙ ФОН (Canvas): звёзды, лепестки, светлячки, блики
+   ========================================================= */
+const BG = {
+  c:null, x:null, w:0, h:0, d:1, theme:'', p:[], t:0, spr:{}, shoot:null,
+  T:{
+    night:    { g:'linear-gradient(180deg,#110d30 0%,#221a55 55%,#45367c 100%)', n:{star:70} },
+    dust:     { g:'linear-gradient(180deg,#1d1745 0%,#4b3570 52%,#a27394 100%)', n:{star:30, mote:36} },
+    petals:   { g:'linear-gradient(180deg,#2a1a4a 0%,#7a4a80 55%,#d996b2 100%)', n:{star:18, petal:26} },
+    water:    { g:'linear-gradient(180deg,#0f1d3d 0%,#22506e 55%,#5fa8a4 100%)', n:{star:36, glint:34, bubble:10} },
+    fireflies:{ g:'linear-gradient(180deg,#0b1726 0%,#163233 55%,#35553f 100%)', n:{star:16, fly:32} },
+    moon:     { g:'radial-gradient(circle at 70% 16%,#7a6ac4 0%,#2a2160 36%,#0e0b28 100%)', n:{star:80, spark:22} },
+  },
+  init(){
+    this.c = $('#bg'); this.x = this.c.getContext('2d');
+    this.spr = { white:makeGlow('#ffffff', 48), gold:makeGlow('#ffe6a0', 48), mint:makeGlow('#d8ff9a', 48), aqua:makeGlow('#bff6ff', 48), petal:makePetal(), sparkle:makeSparkle(48) };
+    this.resize();
+  },
+  resize(){
+    this.d = Math.min(window.devicePixelRatio || 1, 1.5); this.w = innerWidth; this.h = innerHeight;
+    this.c.width = Math.round(this.w * this.d); this.c.height = Math.round(this.h * this.d);
+    if (this.theme) this.set(this.theme, true);
+  },
+  set(name, force){
+    if (name === this.theme && !force) return;
+    this.theme = name; $('#bgGrad').style.background = this.T[name].g; this.p = [];
+    Music.setMood(name);                                   // у каждой главы своё музыкальное настроение
+    const k = clamp(this.w * this.h / (420 * 820), .5, 1.6), n = this.T[name].n;
+    for (const type in n) for (let i = 0; i < Math.round(n[type] * k); i++) this.p.push(this.make(type, true));
+  },
+  make(type, initial){
+    const w = this.w, h = this.h;
+    const q = { type, x:rnd(0, w), y:rnd(0, h), ph:rnd(0, 6.28), sp:rnd(.6, 2.2), s:rnd(1, 2.6) };
+    if (type === 'star'){ q.y = rnd(0, h * (this.theme === 'water' ? .5 : .85)); q.s = rnd(2, 6); }
+    if (type === 'mote'){ q.vy = rnd(8, 22); q.s = rnd(4, 10); }
+    if (type === 'petal'){ q.vy = rnd(28, 60); q.s = rnd(10, 18); q.rot = rnd(0, 6.28); q.vr = rnd(-2, 2); if (!initial) q.y = -20; }
+    if (type === 'glint'){ q.y = rnd(h * .52, h); q.s = rnd(14, 46); q.life = rnd(0, 3); q.max = rnd(1.5, 3.5); }
+    if (type === 'bubble'){ q.y = rnd(h * .5, h); q.vy = rnd(10, 26); q.s = rnd(5, 10); }
+    if (type === 'fly'){ q.vx = rnd(-20, 20); q.vy = rnd(-20, 20); q.s = rnd(10, 20); }
+    if (type === 'spark'){ q.vy = rnd(6, 18); q.s = rnd(6, 14); }
+    return q;
+  },
+  update(dt){
+    this.t += dt; const w = this.w, h = this.h;
+    for (const q of this.p){
+      switch (q.type){
+        case 'mote': q.y -= q.vy * dt; q.x += Math.sin(this.t * .6 + q.ph) * 10 * dt; if (q.y < -10){ q.y = h + 10; q.x = rnd(0, w); } break;
+        case 'petal': q.y += q.vy * dt; q.x += (Math.sin(this.t * 1.2 + q.ph) * 26 + 12) * dt; q.rot += q.vr * dt;
+          if (q.y > h + 20 || q.x > w + 30){ Object.assign(q, this.make('petal', false)); q.x = rnd(-40, w); } break;
+        case 'glint': q.life += dt; if (q.life > q.max){ q.life = 0; q.x = rnd(0, w); q.y = rnd(h * .52, h); } break;
+        case 'bubble': q.y -= q.vy * dt; q.x += Math.sin(this.t + q.ph) * 6 * dt; if (q.y < h * .45){ q.y = h + 10; q.x = rnd(0, w); } break;
+        case 'fly': q.vx += rnd(-60, 60) * dt; q.vy += rnd(-60, 60) * dt; q.vx = clamp(q.vx, -26, 26); q.vy = clamp(q.vy, -26, 26);
+          q.x += q.vx * dt; q.y += q.vy * dt; if (q.x < -20) q.x = w + 20; if (q.x > w + 20) q.x = -20; if (q.y < -20) q.y = h + 20; if (q.y > h + 20) q.y = -20; break;
+        case 'spark': q.y += q.vy * dt; if (q.y > h + 10){ q.y = -10; q.x = rnd(0, w); } break;
+      }
+    }
+    // Падающая звезда в ночных темах
+    if ((this.theme === 'night' || this.theme === 'moon') && !this.shoot && Math.random() < dt * .09)
+      this.shoot = { x:rnd(w * .2, w), y:rnd(0, h * .35), vx:-rnd(320, 480), vy:rnd(120, 200), life:0 };
+    if (this.shoot){ const s = this.shoot; s.x += s.vx * dt; s.y += s.vy * dt; s.life += dt; if (s.life > 1.1) this.shoot = null; }
+  },
+  draw(){
+    const x = this.x, d = this.d, t = this.t, S = this.spr;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, this.c.width, this.c.height);
+    x.globalCompositeOperation = 'lighter';
+    for (const q of this.p){
+      let a = 1, spr = S.white, s = q.s;
+      switch (q.type){
+        case 'star': a = .25 + .75 * Math.abs(Math.sin(t * q.sp + q.ph)); break;
+        case 'mote': spr = S.gold; a = .35 + .4 * Math.sin(t * 2 + q.ph); break;
+        case 'glint': { const k = q.life / q.max; a = Math.sin(k * Math.PI) * .7; x.globalAlpha = a; x.setTransform(d, 0, 0, d, 0, 0); x.drawImage(S.aqua, q.x - s / 2, q.y - 2, s, 4); continue; }
+        case 'bubble': spr = S.aqua; a = .35; break;
+        case 'fly': spr = S.mint; a = .3 + .7 * Math.pow(Math.abs(Math.sin(t * q.sp + q.ph)), 3); break;
+        case 'spark': spr = S.sparkle; a = .4 + .6 * Math.abs(Math.sin(t * 2 * q.sp + q.ph)); break;
+        case 'petal': continue;
+      }
+      x.globalAlpha = a; x.setTransform(d, 0, 0, d, d * q.x, d * q.y); x.drawImage(spr, -s / 2, -s / 2, s, s);
+    }
+    if (this.shoot){ const s = this.shoot; x.globalAlpha = 1 - s.life / 1.1; x.setTransform(d, 0, 0, d, 0, 0); x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1.6;
+      x.beginPath(); x.moveTo(s.x, s.y); x.lineTo(s.x - s.vx * .12, s.y - s.vy * .12); x.stroke(); x.drawImage(S.white, s.x - 6, s.y - 6, 12, 12); }
+    x.globalCompositeOperation = 'source-over';
+    for (const q of this.p){ if (q.type !== 'petal') continue;
+      const c = Math.cos(q.rot), sn = Math.sin(q.rot), fl = Math.sin(t * 2 + q.ph); x.globalAlpha = .85;
+      x.setTransform(d * c * fl, d * sn * fl, -d * sn, d * c, d * q.x, d * q.y); x.drawImage(S.petal, -q.s / 2, -q.s * .34, q.s, q.s * .68); }
+    x.globalAlpha = 1;
+  }
+};
+
+/* =========================================================
+   8. ИГРОВОЙ ДВИЖОК
+   ========================================================= */
+let G = null;                // состояние текущего уровня
+let bcan, bctx;              // canvas поля
+let S = 320, cell = 40, dpr = 1;
+let paused = false, gameTime = 0, screen = 'splash';
+const tweens = [], timers = [], waiters = [], parts = [], effects = [], texts = [], dying = [];
+let pid = 0;
+
+function newPiece(type, special = null){ return { id:++pid, type, special, x:0, y:0, ty:0, vy:0, scale:1, alpha:1, land:0, delay:0, tw:0, activated:false }; }
+
+// Твины и ожидания идут в игровом времени — при паузе всё замирает
+function tween(o, to, d, ease = easeInOut){
+  return new Promise(res => {
+    const from = {}; for (const k in to) from[k] = o[k];
+    const moves = ('x' in to) || ('y' in to); if (moves) o.tw = (o.tw || 0) + 1;
+    tweens.push({ o, from, to, d, t:0, ease, res, moves });
+  });
+}
+const wait = ms => new Promise(res => timers.push({ t:ms / 1000, res }));
+const until = cond => new Promise(res => waiters.push({ cond, res }));
+function resetRuntime(){ tweens.length = timers.length = waiters.length = parts.length = effects.length = texts.length = dying.length = 0; }
+
+/* ---------- Поиск совпадений ---------- */
+function colorAt(r, c){ const p = G.grid[r][c]; if (!p || p.type < 0 || p.type === SEED) return -1; return p.type; }
+
+function findGroups(){
+  const runs = [];
+  for (let r = 0; r < N; r++){ let c = 0; while (c < N){ const t = colorAt(r, c); let e = c + 1;
+    if (t >= 0) while (e < N && colorAt(r, e) === t) e++;
+    if (t >= 0 && e - c >= 3){ const cells = []; for (let k = c; k < e; k++) cells.push([r, k]); runs.push({ dir:'h', cells, len:e - c, color:t }); }
+    c = e; } }
+  for (let c = 0; c < N; c++){ let r = 0; while (r < N){ const t = colorAt(r, c); let e = r + 1;
+    if (t >= 0) while (e < N && colorAt(e, c) === t) e++;
+    if (t >= 0 && e - r >= 3){ const cells = []; for (let k = r; k < e; k++) cells.push([k, c]); runs.push({ dir:'v', cells, len:e - r, color:t }); }
+    r = e; } }
+  // Объединяем пересекающиеся линии (буквы Т и Г) в группы
+  const par = runs.map((_, i) => i);
+  const find = i => par[i] === i ? i : (par[i] = find(par[i]));
+  const owner = new Map();
+  runs.forEach((run, i) => run.cells.forEach(([r, c]) => { const k = r * N + c; if (owner.has(k)) par[find(i)] = find(owner.get(k)); else owner.set(k, i); }));
+  const groups = new Map();
+  runs.forEach((run, i) => { const root = find(i); if (!groups.has(root)) groups.set(root, { runs:[], cells:new Map(), color:run.color });
+    const g = groups.get(root); g.runs.push(run); run.cells.forEach(([r, c]) => g.cells.set(r * N + c, [r, c])); });
+  return [...groups.values()];
+}
+
+// Какой бонус рождается из группы и где
+function groupBonus(gr){
+  const maxLen = Math.max(...gr.runs.map(r => r.len));
+  const hasH = gr.runs.some(r => r.dir === 'h'), hasV = gr.runs.some(r => r.dir === 'v');
+  let special = null;
+  if (maxLen >= 5) special = 'rainbow';                 // 5 в ряд → Лунная радуга
+  else if (hasH && hasV) special = 'bomb';              // Т / Г → Цветочная бомба
+  else if (maxLen === 4) special = gr.runs[0].dir === 'h' ? 'rv' : 'rh'; // 4 в ряд → Лепесток-ракета
+  if (!special) return null;
+  let pos = null;
+  if (G.lastSwap) for (const s of G.lastSwap) if (gr.cells.has(s.r * N + s.c)){ pos = [s.r, s.c]; break; }
+  if (!pos && special === 'bomb'){
+    const hk = new Set(); gr.runs.filter(r => r.dir === 'h').forEach(r => r.cells.forEach(([a, b]) => hk.add(a * N + b)));
+    for (const r of gr.runs) if (r.dir === 'v') for (const [a, b] of r.cells) if (hk.has(a * N + b)){ pos = [a, b]; break; }
+  }
+  if (!pos){ const run = gr.runs.reduce((a, b) => b.len > a.len ? b : a); pos = run.cells[Math.floor((run.len - 1) / 2)]; }
+  return { r:pos[0], c:pos[1], special, color:special === 'rainbow' ? RAINBOW : gr.color };
+}
+
+function matchAt(r, c){
+  const t = colorAt(r, c); if (t < 0) return false;
+  let n = 1; for (let k = c - 1; k >= 0 && colorAt(r, k) === t; k--) n++; for (let k = c + 1; k < N && colorAt(r, k) === t; k++) n++;
+  if (n >= 3) return true;
+  n = 1; for (let k = r - 1; k >= 0 && colorAt(k, c) === t; k--) n++; for (let k = r + 1; k < N && colorAt(k, c) === t; k++) n++;
+  return n >= 3;
+}
+function isComboSwap(a, b){
+  if (!a || !b) return false;
+  if (a.special === 'rainbow' && b.type !== SEED) return true;
+  if (b.special === 'rainbow' && a.type !== SEED) return true;
+  return !!(a.special && b.special);
+}
+// Ищет возможный ход: возвращает {a, b} или null
+function findHint(any){
+  const g = G, list = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) for (const [dr, dc] of [[0, 1], [1, 0]]){
+    const r2 = r + dr, c2 = c + dc; if (r2 >= N || c2 >= N) continue;
+    const a = g.grid[r][c], b = g.grid[r2][c2]; if (!a || !b) continue;
+    let ok = isComboSwap(a, b);
+    if (!ok){ g.grid[r][c] = b; g.grid[r2][c2] = a; ok = matchAt(r, c) || matchAt(r2, c2); g.grid[r][c] = a; g.grid[r2][c2] = b; }
+    if (ok){ const m = { a:{ r, c }, b:{ r:r2, c:c2 } }; if (any) return m; list.push(m); }
+  }
+  return list.length ? list[rint(list.length)] : null;
+}
+const hasMoves = () => !!findHint(true);
+function countVines(){ let s = 0; for (const row of G.vine) for (const v of row) s += v; return s; }
+function countSeeds(){ let s = 0; for (const row of G.grid) for (const p of row) if (p && p.type === SEED) s++; return s; }
+function cellsOfColor(col){ const out = []; if (col < 0) return out; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){ const p = G.grid[r][c]; if (p && p.type === col) out.push([r, c]); } return out; }
+function mostCommonColor(){ const cnt = [0,0,0,0,0,0]; for (const row of G.grid) for (const p of row) if (p && p.type >= 0 && p.type < 6) cnt[p.type]++;
+  let best = -1, bv = 0; cnt.forEach((v, i) => { if (v > bv){ bv = v; best = i; } }); return best; }
+
+/* ---------- Создание поля без готовых совпадений ---------- */
+function fillBoard(){
+  const g = G;
+  for (let attempt = 0; attempt < 200; attempt++){
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){
+      if (g.grid[r][c] && g.grid[r][c].type === SEED && attempt === 0) continue;
+      if (g.grid[r][c] && g.grid[r][c].type === SEED) continue;
+      let t, guard = 0;
+      do { t = rint(g.L.c); guard++; } while (guard < 50 && ((c >= 2 && colorAt(r, c - 1) === t && colorAt(r, c - 2) === t) || (r >= 2 && colorAt(r - 1, c) === t && colorAt(r - 2, c) === t)));
+      g.grid[r][c] = newPiece(t);
+    }
+    if (hasMoves()) return;
+  }
+}
+
+/* ---------- Гравитация и досыпание фишек ---------- */
+function needSeed(){ return G.seedsSpawned < G.seedsTotal && countSeeds() < G.seedsMax; }
+function applyGravity(){
+  const g = G;
+  let seedCol = -1;
+  if (needSeed()){ const cols = []; for (let c = 0; c < N; c++) if (g.grid.some(row => !row[c])) cols.push(c); if (cols.length) seedCol = cols[rint(cols.length)]; }
+  for (let c = 0; c < N; c++){
+    let w = N - 1;
+    for (let r = N - 1; r >= 0; r--){ const p = g.grid[r][c]; if (p){ if (r !== w){ g.grid[w][c] = p; g.grid[r][c] = null; p.ty = w; } w--; } }
+    const empties = w + 1;
+    for (let r = w; r >= 0; r--){
+      let p;
+      if (c === seedCol && r === 0){ p = newPiece(SEED); g.seedsSpawned++; } else p = newPiece(rint(g.L.c));
+      p.x = c; p.ty = r; p.y = r - empties; p.vy = 0; p.delay = c * .012; g.grid[r][c] = p;
+    }
+  }
+}
+function allSettled(){
+  for (const row of G.grid) for (const p of row) if (p && (p.tw || Math.abs(p.y - p.ty) > 1e-3)) return false;
+  return true;
+}
+async function settle(){ applyGravity(); await until(allSettled); }
+
+/* ---------- Взрывы: снятие фишек с поля с цепной активацией бонусов ---------- */
+function triggerSpecial(p, r, c, d, add){
+  switch (p.special){
+    case 'rh': for (let k = 0; k < N; k++) add(r, k, d + Math.abs(k - c) * .028); effects.push({ kind:'beamH', r, c, t:-d, d:.5 }); Sfx.rocket(); break;
+    case 'rv': for (let k = 0; k < N; k++) add(k, c, d + Math.abs(k - r) * .028); effects.push({ kind:'beamV', r, c, t:-d, d:.5 }); Sfx.rocket(); break;
+    case 'bomb': for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) add(r + i, c + j, d + .06);
+      effects.push({ kind:'ring', r, c, rad:1.7, t:-d, d:.45 }); Sfx.bomb(); break;
+    case 'rainbow': { const col = mostCommonColor(); add(r, c, d);
+      cellsOfColor(col).forEach(([rr, cc], i) => { add(rr, cc, d + .15 + i * .02); effects.push({ kind:'bolt', from:[r, c], to:[rr, cc], t:-d - i * .02, d:.5, col:RAINBOW_COLS[i % 6] }); });
+      Sfx.rainbow(); break; }
+  }
+}
+// list: [[r, c, задержка], ...]; creations: бонусы, которые появятся после взрыва
+async function blast(list, creations){
+  const g = G, hit = new Map(), queue = [];
+  const add = (r, c, d) => { if (r < 0 || c < 0 || r >= N || c >= N) return; const k = r * N + c; if (hit.has(k)) return; hit.set(k, d); queue.push(k); };
+  for (const it of list) add(it[0], it[1], it[2] || 0);
+  while (queue.length){ const k = queue.shift(), r = (k / N) | 0, c = k % N, p = g.grid[r][c];
+    if (p && p.special && !p.activated){ p.activated = true; triggerSpecial(p, r, c, hit.get(k), add); } }
+  const mult = 1 + Math.max(0, g.cascade - 1) * .5, per = Math.round(20 * mult);
+  let gained = 0, maxD = 0, sx = 0, sy = 0, n = 0, vineHit = false;
+  hit.forEach((d, k) => {
+    const r = (k / N) | 0, c = k % N, p = g.grid[r][c];
+    if (p && p.type === SEED) return;                         // семечко неуязвимо
+    if (g.vine[r][c] > 0){ g.vine[r][c]--; vineHit = true; burst((c + .5) * cell, (r + .5) * cell, 7, 6); }
+    if (!p) return;
+    g.grid[r][c] = null; p.dying = true; p.dieDelay = d; p.dieT = 0; dying.push(p);
+    if (p.type >= 0) for (const gl of g.goals) if (gl.type === 'collect' && gl.color === p.type && gl.left > 0){ gl.left--; break; }
+    gained += per; if (d > maxD) maxD = d; sx += c; sy += r; n++;
+  });
+  if (vineHit){ Sfx.vine(); const vg = g.goals.find(x => x.type === 'vine'); if (vg) vg.left = countVines(); }
+  let tx = n ? (sx / n + .5) * cell : S / 2, ty = n ? (sy / n + .5) * cell : S / 2;
+  if (creations) for (const b of creations){
+    if (g.grid[b.r][b.c]) continue;
+    const np = newPiece(b.color, b.special); np.x = b.c; np.y = np.ty = b.r; np.scale = .2; g.grid[b.r][b.c] = np;
+    tween(np, { scale:1 }, .45, easeOutBack); gained += BONUS_PTS[b.special];
+    burst((b.c + .5) * cell, (b.r + .5) * cell, 6, 14); Sfx.bonus();
+  }
+  if (n) Sfx.chime(g.cascade + (n > 5 ? 1 : 0));
+  if (gained){ g.score += gained; addText(tx, ty, '+' + gained); }
+  updateHUD();
+  await wait((maxD + .22) * 1000);
+}
+async function blastGroups(groups){
+  const cells = [], creations = [], used = new Set();
+  for (const gr of groups){
+    gr.cells.forEach(v => cells.push(v));
+    const b = groupBonus(gr);
+    if (b && !used.has(b.r * N + b.c)){ used.add(b.r * N + b.c); creations.push(b); }
+  }
+  G.lastSwap = null;
+  await blast(cells, creations);
+}
+
+/* ---------- Комбинации бонусов при обмене ---------- */
+async function comboSwap(pa, pb, a, b){
+  const g = G, r = b.r, c = b.c, cells = [];
+  const sA = pa.special, sB = pb.special, isR = s => s === 'rh' || s === 'rv';
+  if (sA === 'rainbow' && sB === 'rainbow'){                       // радуга + радуга: всё поле
+    pa.activated = pb.activated = true;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) cells.push([i, j, (Math.abs(i - r) + Math.abs(j - c)) * .03]);
+    effects.push({ kind:'flash', t:0, d:.6 }); effects.push({ kind:'ring', r, c, rad:7, t:0, d:.8 }); Sfx.rainbow(); Sfx.bomb();
+  } else if (sA === 'rainbow' || sB === 'rainbow'){                // радуга + фишка/бонус
+    const rb = sA === 'rainbow' ? pa : pb, other = rb === pa ? pb : pa, rbPos = rb === pa ? b : a;
+    rb.activated = true; const col = other.type, targets = cellsOfColor(col);
+    targets.forEach(([rr, cc], i) => effects.push({ kind:'bolt', from:[rbPos.r, rbPos.c], to:[rr, cc], t:-i * .02, d:.6, col:RAINBOW_COLS[i % 6] }));
+    Sfx.rainbow();
+    if (other.special){                                            // все фишки цвета превращаются в такие же бонусы
+      for (const [rr, cc] of targets){ const q = g.grid[rr][cc]; if (q && !q.special){ q.special = other.special === 'bomb' ? 'bomb' : (Math.random() < .5 ? 'rh' : 'rv'); q.scale = 1.3; tween(q, { scale:1 }, .3, easeOutBack); } }
+      await wait(500);
+    }
+    cells.push([rbPos.r, rbPos.c, 0]); targets.forEach(([rr, cc], i) => cells.push([rr, cc, .12 + i * .03]));
+  } else if (isR(sA) && isR(sB)){                                  // ракета + ракета: крест
+    pa.activated = pb.activated = true;
+    for (let k = 0; k < N; k++){ cells.push([r, k, Math.abs(k - c) * .028]); cells.push([k, c, Math.abs(k - r) * .028]); }
+    effects.push({ kind:'beamH', r, c, t:0, d:.5 }, { kind:'beamV', r, c, t:0, d:.5 }); Sfx.rocket();
+  } else if ((isR(sA) && sB === 'bomb') || (sA === 'bomb' && isR(sB))){ // ракета + бомба: 3 ряда и 3 столбца
+    pa.activated = pb.activated = true;
+    for (let i = -1; i <= 1; i++) for (let k = 0; k < N; k++){ cells.push([r + i, k, Math.abs(k - c) * .028]); cells.push([k, c + i, Math.abs(k - r) * .028]); }
+    for (let i = -1; i <= 1; i++){ if (r + i >= 0 && r + i < N) effects.push({ kind:'beamH', r:r + i, c, t:0, d:.55 }); if (c + i >= 0 && c + i < N) effects.push({ kind:'beamV', r, c:c + i, t:0, d:.55 }); }
+    Sfx.rocket(); Sfx.bomb();
+  } else {                                                         // бомба + бомба: 5×5
+    pa.activated = pb.activated = true;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) cells.push([r + i, c + j, .05]);
+    effects.push({ kind:'ring', r, c, rad:3, t:0, d:.6 }); Sfx.bomb();
+  }
+  g.lastSwap = null;
+  await blast(cells.filter(([i, j]) => i >= 0 && j >= 0 && i < N && j < N));
+}
+
+/* ---------- Семечки, дошедшие до низа ---------- */
+function collectSeeds(){
+  const g = G; let n = 0;
+  for (let c = 0; c < N; c++){ const p = g.grid[N - 1][c];
+    if (p && p.type === SEED && Math.abs(p.y - p.ty) < 1e-3){
+      g.grid[N - 1][c] = null; p.dying = true; p.dieDelay = 0; p.dieT = 0; p.seedOut = true; dying.push(p);
+      const gl = g.goals.find(x => x.type === 'seed'); if (gl && gl.left > 0) gl.left--;
+      g.score += 500; addText((c + .5) * cell, (N - .5) * cell, '+500'); Sfx.seed(); n++;
+    } }
+  if (n) updateHUD();
+  return n;
+}
+
+/* ---------- Главный цикл хода: каскады до полного успокоения ---------- */
+async function processCascade(){
+  const g = G;
+  while (true){
+    await settle();
+    if (collectSeeds()){ await wait(300); continue; }
+    const groups = findGroups();
+    if (!groups.length) break;
+    g.cascade++;
+    if (g.cascade >= 2) showCombo(COMBO_WORDS[Math.min(g.cascade, 4)]);
+    await blastGroups(groups);
+  }
+}
+
+async function trySwap(a, b){
+  const g = G;
+  if (!g || g.busy || g.over || paused) return;
+  if (Math.abs(a.r - b.r) + Math.abs(a.c - b.c) !== 1) return;
+  const pa = g.grid[a.r][a.c], pb = g.grid[b.r][b.c]; if (!pa || !pb) return;
+  g.busy = true; g.sel = null; g.hand = null; clearHint();
+  Sfx.swap();
+  g.grid[a.r][a.c] = pb; g.grid[b.r][b.c] = pa; pa.ty = b.r; pb.ty = a.r;
+  await Promise.all([tween(pa, { x:b.c, y:b.r }, .17), tween(pb, { x:a.c, y:a.r }, .17)]);
+  if (isComboSwap(pa, pb)){
+    useMove(); g.cascade = 1; await comboSwap(pa, pb, a, b); await processCascade(); return endTurn();
+  }
+  if (!findGroups().length){                                      // хода нет — возвращаем фишки
+    Sfx.bad(); g.grid[a.r][a.c] = pa; g.grid[b.r][b.c] = pb; pa.ty = a.r; pb.ty = b.r;
+    await Promise.all([tween(pa, { x:a.c, y:a.r }, .17), tween(pb, { x:b.c, y:b.r }, .17)]);
+    g.busy = false; g.idle = 0; if (g.n === 1 && !g.movesMade) g.hand = findHint(); return;
+  }
+  useMove(); g.cascade = 0; g.lastSwap = [b, a];
+  await processCascade(); endTurn();
+}
+function useMove(){ G.moves--; G.movesMade = (G.movesMade || 0) + 1; updateHUD(); }
+
+const goalsDone = () => G.goals.every(gl => gl.type === 'score' ? G.score >= gl.target : gl.left <= 0);
+async function endTurn(){
+  const g = G; updateHUD();
+  if (goalsDone()){ g.over = true; g.busy = true; await finale(); await wait(350); showWin(); return; }
+  if (g.moves <= 0){ g.over = true; await wait(450); showLose(); return; }
+  if (!hasMoves()){ await wait(250); await shuffleBoard(); }
+  g.busy = false; g.idle = 0;
+}
+
+// «Лунный финал»: оставшиеся ходы превращаются в ракеты
+async function finale(){
+  const g = G; if (g.moves <= 0) return;
+  showCombo('Лунный финал!'); await wait(800);
+  const cells = []; let k = Math.min(g.moves, 12);
+  while (k-- > 0){
+    const cand = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){ const p = g.grid[r][c]; if (p && p.type >= 0 && p.type !== SEED && !p.special) cand.push([r, c]); }
+    if (!cand.length) break;
+    const [r, c] = cand[rint(cand.length)], p = g.grid[r][c];
+    p.special = Math.random() < .5 ? 'rh' : 'rv'; p.scale = 1.4; tween(p, { scale:1 }, .3, easeOutBack);
+    g.moves--; g.score += 120; burst((c + .5) * cell, (r + .5) * cell, 6, 6); Sfx.tick(); cells.push([r, c]); updateHUD();
+    await wait(110);
+  }
+  g.score += g.moves * 150; g.moves = 0; updateHUD();
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){ const p = g.grid[r][c]; if (p && p.special && !cells.some(([a, b]) => a === r && b === c)) cells.push([r, c]); }
+  g.cascade = 1;
+  await blast(cells.map(([r, c], i) => [r, c, i * .07]));
+  await processCascade();
+}
+
+// Перемешивание: без готовых совпадений и с гарантированным ходом
+async function shuffleBoard(){
+  const g = G, pos = [], pcs = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){ const p = g.grid[r][c]; if (p && p.type !== SEED){ pos.push([r, c]); pcs.push(p); } }
+  let ok = false;
+  for (let i = 0; i < 300 && !ok; i++){ shuffleArr(pcs); pos.forEach(([r, c], j) => g.grid[r][c] = pcs[j]); ok = !findGroups().length && hasMoves(); }
+  for (let i = 0; i < 300 && !ok; i++){ pcs.forEach(p => { if (!p.special) p.type = rint(g.L.c); }); ok = !findGroups().length && hasMoves(); }
+  showCombo('Перемешиваем!'); Sfx.swap(); Sfx.rainbow();
+  await Promise.all(pos.map(([r, c]) => { const p = g.grid[r][c]; p.ty = r; return tween(p, { x:c, y:r }, .6, easeInOut); }));
+}
+
+/* ---------- Бустеры ---------- */
+async function useWand(r, c){
+  const g = G, p = g.grid[r][c];
+  if (!p || p.type === SEED){ Sfx.bad(); return; }
+  Save.data.wand--; Save.save(); g.hammer = false; updateBoosters();
+  g.busy = true; clearHint(); g.cascade = 1;
+  effects.push({ kind:'ring', r, c, rad:1, t:0, d:.4 }); burst((c + .5) * cell, (r + .5) * cell, 8, 16); Sfx.rainbow();
+  await blast([[r, c, 0]]); await processCascade(); endTurn();
+}
+
+/* ---------- Подсказка при бездействии ---------- */
+function clearHint(){ if (G){ G.hint = null; G.idle = 0; } }
+
+/* ---------- Частицы, эффекты, всплывающие очки ---------- */
+function burst(cx, cy, ci, n = 10){
+  if (parts.length > 380) n = Math.min(n, 3);
+  for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, sp = cell * rnd(1.2, 4.4);
+    parts.push({ x:cx, y:cy, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - cell * .8, g:cell * 4, life:0, max:rnd(.35, .8), s:cell * rnd(.2, .46), ci, star:Math.random() < .3 }); }
+}
+function addText(x, y, s){ texts.push({ x, y, s, t:0, d:1 }); }
+function showCombo(text){ const el = $('#combo'); el.textContent = text; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+
+/* ---------- Размеры поля и спрайты ---------- */
+function layoutBoard(){
+  const wrap = $('#boardWrap'); const W = wrap.clientWidth, H = wrap.clientHeight;
+  S = Math.max(200, Math.floor(Math.min(W, H || W))); cell = S / N; dpr = Math.min(window.devicePixelRatio || 1, 2);
+  bcan.style.width = S + 'px'; bcan.style.height = S + 'px'; bcan.width = Math.round(S * dpr); bcan.height = Math.round(S * dpr);
+  buildSprites();
+}
+function buildSprites(){
+  const px = Math.max(16, Math.round(cell * dpr));
+  SPR.gems = IMG.gems.map(im => raster(im, px)); SPR.rainbow = raster(IMG.rainbow, px); SPR.seed = raster(IMG.seed, px);
+  SPR.rh = raster(IMG.rh, px); SPR.rv = raster(IMG.rv, px); SPR.bomb = raster(IMG.bomb, Math.round(px * 1.15));
+  SPR.vineB = [null, raster(IMG.vb1, px), raster(IMG.vb2, px)]; SPR.vineF = [null, raster(IMG.vf1, px), raster(IMG.vf2, px)];
+  if (!SPR.glow){ SPR.glow = GLOW_COLS.map(c => makeGlow(c, 64)); SPR.sparkle = makeSparkle(64); SPR.beamH = makeBeam(true); SPR.beamV = makeBeam(false); }
+  buildBoardBg();
+}
+function buildBoardBg(){
+  const c = document.createElement('canvas'); c.width = bcan.width; c.height = bcan.height; const x = c.getContext('2d'); x.scale(dpr, dpr);
+  rr(x, 1, 1, S - 2, S - 2, cell * .32); x.fillStyle = 'rgba(24,16,64,.5)'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = 'rgba(255,255,255,.28)'; x.stroke();
+  for (let r = 0; r < N; r++) for (let k = 0; k < N; k++){ rr(x, k * cell + 2.5, r * cell + 2.5, cell - 5, cell - 5, cell * .2); x.fillStyle = (r + k) % 2 ? 'rgba(255,255,255,.07)' : 'rgba(255,240,250,.14)'; x.fill(); }
+  if (G && G.seedsTotal){ // стрелки «выход для семечек» внизу
+    const y = S - cell * .06; x.fillStyle = 'rgba(255,220,140,.85)';
+    for (let k = 0; k < N; k++){ const cx = (k + .5) * cell; x.beginPath(); x.moveTo(cx - cell * .13, y - cell * .11); x.lineTo(cx + cell * .13, y - cell * .11); x.lineTo(cx, y); x.closePath(); x.fill(); }
+  }
+  SPR.boardBg = c;
+}
+
+/* ---------- Обновление (физика падения, твины, частицы) ---------- */
+function gameUpdate(dt){
+  const g = G;
+  for (let i = timers.length - 1; i >= 0; i--){ const t = timers[i]; t.t -= dt; if (t.t <= 0){ timers.splice(i, 1); t.res(); } }
+  for (let i = tweens.length - 1; i >= 0; i--){ const tw = tweens[i]; tw.t += dt; const k = Math.min(1, tw.t / tw.d), e = tw.ease(k);
+    for (const key in tw.to) tw.o[key] = tw.from[key] + (tw.to[key] - tw.from[key]) * e;
+    if (k >= 1){ tweens.splice(i, 1); if (tw.moves) tw.o.tw--; tw.res(); } }
+  // Падение с ускорением и «пружинкой» при приземлении
+  let landed = false;
+  for (const row of g.grid) for (const p of row){ if (!p) continue;
+    if (!p.tw){
+      if (p.y < p.ty){
+        if (p.delay > 0) p.delay -= dt;
+        else { p.vy = Math.min(p.vy + 42 * dt, 17); p.y += p.vy * dt;
+          if (p.y >= p.ty){ p.y = p.ty; if (p.vy > 3){ p.land = 1; landed = true; } p.vy = 0; } }
+      } else if (p.y > p.ty) p.y = p.ty;
+    }
+    if (p.land > 0) p.land = Math.max(0, p.land - dt * 3.2);
+  }
+  if (landed) Sfx.land();
+  // Исчезающие фишки
+  for (let i = dying.length - 1; i >= 0; i--){ const p = dying[i];
+    if (p.dieDelay > 0){ p.dieDelay -= dt; continue; }
+    if (!p.popped){ p.popped = true; const cx = (p.x + .5) * cell, cy = (p.y + .5) * cell, ci = p.type === SEED ? 8 : p.type < 0 ? 6 : p.type;
+      burst(cx, cy, ci, p.seedOut ? 20 : 9); effects.push({ kind:'pop', x:cx, y:cy, col:GLOW_COLS[ci], t:0, d:.32 }); }
+    p.dieT += dt; const D = p.seedOut ? .7 : .24;
+    if (p.seedOut) p.y -= dt * 2.2;
+    p.scale = p.seedOut ? 1 + p.dieT * .8 : 1 + p.dieT * 2.2; p.alpha = Math.max(0, 1 - p.dieT / D);
+    if (p.dieT >= D) dying.splice(i, 1);
+  }
+  for (let i = parts.length - 1; i >= 0; i--){ const q = parts[i]; q.life += dt;
+    if (q.life >= q.max){ parts[i] = parts[parts.length - 1]; parts.pop(); continue; }
+    q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .985; }
+  for (let i = effects.length - 1; i >= 0; i--){ const e = effects[i]; e.t += dt; if (e.t >= e.d) effects.splice(i, 1); }
+  for (let i = texts.length - 1; i >= 0; i--){ const t = texts[i]; t.t += dt; t.y -= cell * .9 * dt; if (t.t >= t.d) texts.splice(i, 1); }
+  for (let i = waiters.length - 1; i >= 0; i--){ if (waiters[i].cond()){ const w = waiters[i]; waiters.splice(i, 1); w.res(); } }
+  // Подсказка после 5 секунд бездействия
+  if (!g.busy && !g.over){ g.idle += dt; if (g.idle > 5 && !g.hint && !g.hand){ g.hint = findHint(); } }
+}
+
+/* ---------- Отрисовка поля ---------- */
+function drawPiece(p, t, hintK){
+  const x = bctx, d = dpr;
+  const spr = p.type === SEED ? SPR.seed : p.special === 'rainbow' ? SPR.rainbow : SPR.gems[p.type];
+  if (!spr) return;
+  const cx = (p.x + .5) * cell, cy = (p.y + .5) * cell, base = p.scale * .94;
+  let sx = base, sy = base, oy = 0;
+  if (p.land > 0){ const k = Math.cos((1 - p.land) * Math.PI * 2.5) * .14 * p.land; sx *= 1 + k; sy *= 1 - k; oy = (base - sy) * cell * .5; }
+  if (hintK){ sx *= hintK; sy *= hintK; }
+  const sz = cell;
+  if (p.special){ // мерцающее сияние у бонусов
+    x.globalCompositeOperation = 'lighter'; x.globalAlpha = p.alpha * (.35 + .25 * Math.sin(t * 4 + p.id));
+    x.setTransform(d, 0, 0, d, d * cx, d * cy); x.drawImage(SPR.glow[p.special === 'rainbow' ? 6 : p.type], -sz * .75, -sz * .75, sz * 1.5, sz * 1.5);
+    x.globalCompositeOperation = 'source-over';
+  }
+  x.globalAlpha = p.alpha;
+  x.setTransform(d * sx, 0, 0, d * sy, d * cx, d * (cy + oy)); x.drawImage(spr, -sz / 2, -sz / 2, sz, sz);
+  if (p.special === 'rh' || p.special === 'rv'){ x.globalAlpha = p.alpha * (.75 + .25 * Math.sin(t * 7 + p.id)); x.drawImage(p.special === 'rh' ? SPR.rh : SPR.rv, -sz / 2, -sz / 2, sz, sz); }
+  else if (p.special === 'bomb'){ const a = t * 1.3, cs = Math.cos(a) * d * sx, sn = Math.sin(a) * d * sx; x.globalAlpha = p.alpha * .9;
+    x.setTransform(cs, sn, -sn, cs, d * cx, d * cy); x.drawImage(SPR.bomb, -sz * .58, -sz * .58, sz * 1.16, sz * 1.16); }
+  else if (p.special === 'rainbow'){ x.globalCompositeOperation = 'lighter'; x.globalAlpha = p.alpha * .9;
+    for (let i = 0; i < 3; i++){ const a = t * 2 + i * 2.094, rx = Math.cos(a) * sz * .42, ry = Math.sin(a) * sz * .42;
+      x.setTransform(d, 0, 0, d, d * (cx + rx), d * (cy + ry)); x.drawImage(SPR.sparkle, -sz * .14, -sz * .14, sz * .28, sz * .28); }
+    x.globalCompositeOperation = 'source-over'; }
+}
+function gameDraw(){
+  const g = G, x = bctx, d = dpr, t = gameTime;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  x.clearRect(0, 0, bcan.width, bcan.height);
+  x.drawImage(SPR.boardBg, 0, 0);
+  const cp = cell * d;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){ const v = g.vine[r][c]; if (v) x.drawImage(SPR.vineB[v], c * cp, r * cp, cp, cp); }
+  // Выделенная клетка
+  if (g.sel){ x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = .55 + .3 * Math.sin(t * 6); x.lineWidth = 3; x.strokeStyle = '#fff6c8';
+    rr(x, g.sel.c * cell + 3, g.sel.r * cell + 3, cell - 6, cell - 6, cell * .22); x.stroke(); x.globalAlpha = 1; }
+  // Подсказка: пульсирующее сияние
+  let hp = null, hk = 1;
+  if (g.hint && !g.busy){ hp = [g.grid[g.hint.a.r][g.hint.a.c], g.grid[g.hint.b.r][g.hint.b.c]]; hk = 1 + Math.sin(t * 7) * .09;
+    x.globalCompositeOperation = 'lighter'; x.globalAlpha = .45 + .3 * Math.sin(t * 7);
+    for (const s of [g.hint.a, g.hint.b]){ x.setTransform(d, 0, 0, d, d * (s.c + .5) * cell, d * (s.r + .5) * cell); x.drawImage(SPR.glow[6], -cell * .8, -cell * .8, cell * 1.6, cell * 1.6); }
+    x.globalCompositeOperation = 'source-over'; }
+  for (const row of g.grid) for (const p of row) if (p) drawPiece(p, t, hp && (hp[0] === p || hp[1] === p) ? hk : 0);
+  for (const p of dying) drawPiece(p, t, 0);
+  x.globalAlpha = 1; x.setTransform(1, 0, 0, 1, 0, 0);
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){ const v = g.vine[r][c]; if (v) x.drawImage(SPR.vineF[v], c * cp, r * cp, cp, cp); }
+  // Эффекты бонусов
+  x.globalCompositeOperation = 'lighter';
+  for (const e of effects){ if (e.t < 0) continue; const k = e.t / e.d, a = 1 - k;
+    x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = a;
+    switch (e.kind){
+      case 'beamH': { const ext = Math.min(1, e.t / .16) * S, cy = (e.r + .5) * cell, cx = (e.c + .5) * cell, h = cell * (1.1 - .6 * k);
+        x.drawImage(SPR.beamH, cx - ext, cy - h / 2, ext * 2, h); x.drawImage(SPR.glow[6], cx - ext - cell * .5, cy - cell * .5, cell, cell); x.drawImage(SPR.glow[6], cx + ext - cell * .5, cy - cell * .5, cell, cell); break; }
+      case 'beamV': { const ext = Math.min(1, e.t / .16) * S, cy = (e.r + .5) * cell, cx = (e.c + .5) * cell, w = cell * (1.1 - .6 * k);
+        x.drawImage(SPR.beamV, cx - w / 2, cy - ext, w, ext * 2); x.drawImage(SPR.glow[6], cx - cell * .5, cy - ext - cell * .5, cell, cell); x.drawImage(SPR.glow[6], cx - cell * .5, cy + ext - cell * .5, cell, cell); break; }
+      case 'ring': x.strokeStyle = '#fff3fb'; x.lineWidth = cell * .26 * a + 1; x.beginPath(); x.arc((e.c + .5) * cell, (e.r + .5) * cell, cell * (.4 + e.rad * easeOut(k)), 0, 6.283); x.stroke(); break;
+      case 'pop': x.strokeStyle = e.col; x.lineWidth = 3 * a + .5; x.beginPath(); x.arc(e.x, e.y, cell * (.25 + .45 * easeOut(k)), 0, 6.283); x.stroke(); break;
+      case 'bolt': { const x1 = (e.from[1] + .5) * cell, y1 = (e.from[0] + .5) * cell, x2 = (e.to[1] + .5) * cell, y2 = (e.to[0] + .5) * cell;
+        x.strokeStyle = e.col; x.lineWidth = 4; x.beginPath(); x.moveTo(x1, y1);
+        for (let i = 1; i < 5; i++){ const f = i / 5; x.lineTo(x1 + (x2 - x1) * f + rnd(-5, 5), y1 + (y2 - y1) * f + rnd(-5, 5)); }
+        x.lineTo(x2, y2); x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.stroke(); break; }
+      case 'flash': x.globalCompositeOperation = 'source-over'; x.globalAlpha = .55 * a; x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); x.globalCompositeOperation = 'lighter'; break;
+    } }
+  // Частицы «сияющего взрыва»
+  for (const q of parts){ const k = q.life / q.max, s = q.s * (1 - k * .5); x.globalAlpha = 1 - k;
+    x.setTransform(d, 0, 0, d, d * q.x, d * q.y); x.drawImage(q.star ? SPR.sparkle : SPR.glow[q.ci], -s / 2, -s / 2, s, s); }
+  x.globalCompositeOperation = 'source-over';
+  // Всплывающие очки
+  if (texts.length){ x.setTransform(d, 0, 0, d, 0, 0); x.font = `700 ${Math.round(cell * .42)}px Comfortaa, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    for (const tx of texts){ const k = tx.t / tx.d; x.globalAlpha = k < .6 ? 1 : 1 - (k - .6) / .4;
+      x.lineWidth = 4; x.strokeStyle = 'rgba(70,30,100,.85)'; x.strokeText(tx.s, tx.x, tx.y); x.fillStyle = '#fff6d8'; x.fillText(tx.s, tx.x, tx.y); } }
+  // Рука-подсказка на первом уровне
+  if (g.hand && !g.busy && !paused){ const ph = (t % 1.7) / 1.7, k = easeInOut(clamp((ph - .15) / .55, 0, 1));
+    const ax = (g.hand.a.c + .5) * cell, ay = (g.hand.a.r + .5) * cell, bx = (g.hand.b.c + .5) * cell, by = (g.hand.b.r + .5) * cell;
+    const hx = ax + (bx - ax) * k, hy = ay + (by - ay) * k + cell * .25;
+    x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = ph > .85 ? (1 - ph) / .15 : 1;
+    x.fillStyle = 'rgba(255,255,255,.9)'; x.strokeStyle = 'rgba(120,80,180,.8)'; x.lineWidth = 3;
+    x.beginPath(); x.arc(hx, hy, cell * .2, 0, 6.283); x.fill(); x.stroke();
+    x.globalAlpha *= .5; x.beginPath(); x.arc(hx, hy, cell * (.28 + .1 * Math.sin(t * 8)), 0, 6.283); x.strokeStyle = '#fff'; x.stroke(); }
+  x.globalAlpha = 1;
+}
+
+/* ---------- Управление: свайп и клик/тап ---------- */
+let drag = null;
+function cellAt(e){ const b = bcan.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
+  const c = Math.floor(px / cell), r = Math.floor(py / cell); if (c < 0 || c >= N || r < 0 || r >= N) return null; return { r, c, x:px, y:py }; }
+function bindBoardInput(){
+  bcan.addEventListener('pointerdown', e => { if (!G || paused) return; Sfx.init(); const cl = cellAt(e); if (!cl) return;
+    G.idle = 0; if (G.hint) clearHint(); drag = { ...cl, moved:false }; try { bcan.setPointerCapture(e.pointerId); } catch(_){} });
+  bcan.addEventListener('pointermove', e => { if (!drag || drag.moved || !G) return; const b = bcan.getBoundingClientRect();
+    const dx = e.clientX - b.left - drag.x, dy = e.clientY - b.top - drag.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < cell * .33) return;
+    drag.moved = true; if (G.hammer) return;
+    let tr = drag.r, tc = drag.c; if (Math.abs(dx) > Math.abs(dy)) tc += dx > 0 ? 1 : -1; else tr += dy > 0 ? 1 : -1;
+    if (tr < 0 || tr >= N || tc < 0 || tc >= N) return; G.sel = null; trySwap({ r:drag.r, c:drag.c }, { r:tr, c:tc }); });
+  bcan.addEventListener('pointerup', () => { if (!drag || !G){ drag = null; return; } const d = drag; drag = null; if (!d.moved) onTap(d.r, d.c); });
+  bcan.addEventListener('pointercancel', () => { drag = null; });
+}
+function onTap(r, c){
+  const g = G; if (g.busy || g.over || paused) return;
+  if (g.hammer){ useWand(r, c); return; }
+  if (g.sel){ const s = g.sel; if (s.r === r && s.c === c){ g.sel = null; return; }
+    if (Math.abs(s.r - r) + Math.abs(s.c - c) === 1){ g.sel = null; trySwap(s, { r, c }); return; } }
+  g.sel = { r, c }; Sfx.click();
+}
+
+/* ---------- Запуск уровня ---------- */
+async function startLevelFlow(n){
+  tickLives();
+  if (Save.data.lives <= 0){ showNoLives(() => startLevelFlow(n)); return; }
+  if (Save.data.adCounter >= 3){ Save.data.adCounter = 0; Save.save(); await showInterstitial(); } // не чаще раза в 3 уровня
+  startLevel(n);
+}
+function startLevel(n){
+  closeModal(); resetRuntime();
+  const L = LEVELS[n - 1];
+  G = { n, L, grid:[], vine:[], moves:L.m, score:0, busy:true, over:false, cascade:0, sel:null, hint:null, idle:0, usedExtra:false,
+        hammer:false, lastSwap:null, hand:null, movesMade:0, seedsSpawned:0, seedsTotal:L.seeds ? L.seeds.total : 0, seedsMax:L.seeds ? L.seeds.max : 0 };
+  for (let r = 0; r < N; r++){ G.grid.push(new Array(N).fill(null)); G.vine.push(new Array(N).fill(0)); }
+  if (L.vines){ const pat = VINES[L.vines]; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){ const ch = pat[r][c]; G.vine[r][c] = ch === '2' ? 2 : ch === '1' ? 1 : 0; } }
+  const first = Math.min(G.seedsMax, G.seedsTotal), cols = shuffleArr([...Array(N).keys()]);
+  for (let i = 0; i < first; i++){ G.grid[0][cols[i]] = newPiece(SEED); G.seedsSpawned++; }
+  fillBoard();
+  G.goals = L.goals.map(gl => ({ ...gl, left:gl.type === 'score' ? gl.target : gl.type === 'vine' ? countVines() : gl.n }));
+  // Фишки красиво падают сверху при старте
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++){ const p = G.grid[r][c]; p.x = c; p.ty = r; p.y = r - N - 1.5; p.vy = 0; p.delay = (N - 1 - r) * .045 + c * .012; }
+  show('game'); BG.set(CHAPTERS[chapterOf(n)].theme); paused = false;
+  layoutBoard(); buildHUD(); updateHUD(); updateBoosters();
+  $('#lvlLabel').textContent = 'Уровень ' + n;
+  gameplayStart();
+  const g = G;
+  (async () => {
+    await until(allSettled);
+    const tip = TIPS[n];
+    if (tip && !Save.data.seen['tip' + n]){ Save.data.seen['tip' + n] = 1; Save.save(); await wait(150); await playDialog([{ who:'luna', text:tip }]); }
+    if (G !== g) return;
+    if (n === 1) g.hand = findHint();
+    g.busy = false; g.idle = 0;
+  })();
+}
+
+/* =========================================================
+   9. ИНТЕРФЕЙС: экраны, HUD, модальные окна, диалоги
+   ========================================================= */
+function show(id){ $$('.screen').forEach(s => s.classList.toggle('active', s.id === id)); screen = id; }
+const chapterOf = n => Math.floor((n - 1) / 10);
+function totalStars(){ let t = 0; for (const k in Save.data.stars) t += Save.data.stars[k]; return t; }
+function spentStars(){ return GARDEN.filter(p => Save.data.garden.includes(p.id)).reduce((a, p) => a + p.cost, 0); }
+const freeStars = () => totalStars() - spentStars();
+function isUnlocked(n){
+  if (n === 1) return true; if (n > LEVELS.length) return false; if (!Save.data.stars[n - 1]) return false;
+  if ((n - 1) % 10 === 0){ const gate = CHAPTERS[chapterOf(n)].gate; if (gate && !Save.data.garden.includes(gate)) return false; }
+  return true;
+}
+function currentLevel(){ for (let n = 1; n <= LEVELS.length; n++) if (!Save.data.stars[n]) return n; return LEVELS.length; }
+function starsRow(st){ return [0,1,2].map(i => `<span class="${i < st ? '' : 'off'}">${ICON.starBig}</span>`).join(''); }
+function updateSoundBtns(){
+  $$('.snd').forEach(b => { b.innerHTML = Sfx.on ? ICON.sndOn : ICON.sndOff; b.classList.toggle('off', !Sfx.on); });
+  $$('.mus').forEach(b => { b.innerHTML = ICON.music; b.classList.toggle('off', !Music.on); });
+}
+
+/* ---------- HUD ---------- */
+function goalIcon(gl){
+  if (gl.type === 'score') return ICON.star.replace('class="ic"', 'class="gi"');
+  if (gl.type === 'collect') return `<img class="gi" src="${GEM_URI[gl.color]}" alt="">`;
+  if (gl.type === 'vine') return `<img class="gi" src="${LEAF_URI}" alt="">`;
+  return `<img class="gi" src="${SEED_URI}" alt="">`;
+}
+function goalDesc(gl){
+  if (gl.type === 'score') return `<div class="pg">${goalIcon(gl)}<span>Набери ${gl.target} очков</span></div>`;
+  if (gl.type === 'collect') return `<div class="pg">${goalIcon(gl)}<span>Собери ${COLOR_NAMES[gl.color]}: ${gl.n}</span></div>`;
+  if (gl.type === 'vine') return `<div class="pg">${goalIcon(gl)}<span>Освободи клетки от плюща</span></div>`;
+  return `<div class="pg">${goalIcon(gl)}<span>Опусти семечки вниз: ${gl.n}</span></div>`;
+}
+function buildHUD(){ $('#goals').innerHTML = G.goals.map((gl, i) => `<div class="goal" id="goal${i}">${goalIcon(gl)}<b></b></div>`).join(''); }
+function updateHUD(){
+  const g = G; if (!g) return;
+  $('#movesNum').textContent = g.moves; $('#movesBox').classList.toggle('low', g.moves <= 5 && !g.over);
+  $('#scoreNum').textContent = g.score;
+  const sc = g.L.goals.find(x => x.type === 'score'), max = g.L.stars[1] * 1.06;
+  $('#scoreFill').style.width = Math.min(100, g.score / max * 100) + '%';
+  [sc ? sc.target : null, g.L.stars[0], g.L.stars[1]].forEach((v, i) => { const el = $('#mk' + i);
+    if (v == null){ el.style.display = 'none'; return; } el.style.display = ''; el.style.left = (v / max * 100) + '%'; el.classList.toggle('on', g.score >= v); });
+  g.goals.forEach((gl, i) => { const el = document.getElementById('goal' + i); if (!el) return; const b = el.querySelector('b');
+    const done = gl.type === 'score' ? g.score >= gl.target : gl.left <= 0;
+    const txt = String(done ? '✓' : gl.type === 'score' ? gl.target : gl.left);
+    if (b.textContent !== txt){ b.textContent = txt; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+    el.classList.toggle('done', done); });
+}
+function updateBoosters(){
+  $('#wandCnt').textContent = Save.data.wand > 0 ? Save.data.wand : '+'; $('#windCnt').textContent = Save.data.wind > 0 ? Save.data.wind : '+';
+  $('#wandBtn').classList.toggle('active', !!(G && G.hammer));
+}
+
+/* ---------- Модальные окна ---------- */
+let modalHandlers = {};
+function openModal(html, handlers = {}, opts = {}){
+  const ov = $('#modal'); ov.innerHTML = `<div class="card">${html}</div>`; ov.classList.add('show');
+  modalHandlers = handlers; if (!opts.noPause) paused = true;
+  return ov.firstChild;
+}
+function closeModal(){ $('#modal').classList.remove('show'); modalHandlers = {}; paused = false; }
+
+function showWin(){
+  const g = G, n = g.n, L = g.L;
+  const st = 1 + (g.score >= L.stars[0] ? 1 : 0) + (g.score >= L.stars[1] ? 1 : 0);
+  if (st > (Save.data.stars[n] || 0)) Save.data.stars[n] = st;
+  Save.data.best[n] = Math.max(Save.data.best[n] || 0, g.score); Save.data.adCounter++; Save.save();
+  gameplayStop(); Sfx.win(); burstAll();
+  openModal(`<div class="ribbon">Уровень ${n}</div><h2 class="mtitle">${WIN_WORDS[rint(WIN_WORDS.length)]}</h2>
+    <div class="wstars">${[0,1,2].map(i => `<div class="wstar" id="ws${i}">${ICON.starBig}</div>`).join('')}</div>
+    <div class="mscore">Очки: <b>${g.score}</b></div><p class="mtext">Рекорд: ${Save.data.best[n]}</p>
+    <div class="mbtns"><button class="btn" data-act="next">Дальше</button><button class="btn ghost" data-act="map">На карту</button></div>`,
+    { next:() => nextFromWin(n), map:async () => { closeModal(); await storyAfterLevel(n); goMap(); } }, { noPause:true });
+  for (let i = 0; i < st; i++) setTimeout(() => { const el = $('#ws' + i); if (el){ el.classList.add('on'); Sfx.star(i); } }, 450 + i * 380);
+}
+function burstAll(){ for (let i = 0; i < 6; i++) burst(rnd(.1, .9) * S, rnd(.1, .9) * S, rint(6), 14); }
+async function nextFromWin(n){
+  closeModal(); await storyAfterLevel(n);
+  if (n >= LEVELS.length){ showEnding(); return; }
+  const nx = n + 1;
+  if (!isUnlocked(nx)){
+    const pl = GARDEN.find(p => p.id === CHAPTERS[chapterOf(nx)].gate);
+    goGarden(); toast(`Восстанови «${pl.name}», чтобы открыть главу ${chapterOf(nx) + 1}`); return;
+  }
+  startLevelFlow(nx);
+}
+async function storyAfterLevel(n){
+  const key = 'lv' + n;                       // сцены после уровней 3, 5, 8 и 10 каждой главы
+  if (STORY[key] && !Save.data.seen[key]){ Save.data.seen[key] = 1; Save.save(); await playDialog(STORY[key]); }
+}
+function failLevel(){ loseLife(); Save.data.adCounter++; Save.save(); }
+function goalsLeftHTML(){ return G.goals.map(gl => { const done = gl.type === 'score' ? G.score >= gl.target : gl.left <= 0;
+  return `<div class="pg">${goalIcon(gl)}<span>${done ? 'готово' : gl.type === 'score' ? 'ещё ' + (gl.target - G.score) + ' очков' : 'осталось ' + gl.left}</span></div>`; }).join(''); }
+function showLose(){
+  const g = G; Sfx.lose(); gameplayStop();
+  openModal(`<h2 class="mtitle">Ходы закончились</h2><div class="luna-mini">${FOX_SVG}</div>
+    <p class="mtext">«Совсем чуть-чуть осталось! Могу одолжить немного лунного света…»</p><div class="pgoals">${goalsLeftHTML()}</div>
+    <div class="mbtns">${g.usedExtra ? '' : `<button class="btn gold" data-act="ad">${ICON.play} +5 ходов за рекламу</button>`}
+    <button class="btn" data-act="retry">Попробовать снова</button><button class="btn ghost" data-act="map">На карту</button></div>
+    <p class="mnote">Без продолжения потратится 1 жизнь</p>`, {
+      ad:() => showRewarded(() => { g.moves += 5; g.usedExtra = true; g.over = false; g.busy = false; g.idle = 0; closeModal(); updateHUD(); gameplayStart(); toast('+5 ходов!'); }),
+      retry:() => { closeModal(); failLevel(); startLevelFlow(g.n); },
+      map:() => { closeModal(); failLevel(); goMap(); } }, { noPause:true });
+}
+function openPause(){
+  if (!G || G.over) return;
+  const used = G.movesMade > 0;
+  openModal(`<h2 class="mtitle">Пауза</h2><p class="mtext">Уровень ${G.n} · ${CHAPTERS[chapterOf(G.n)].name}</p>
+    <div class="mbtns"><button class="btn" data-act="resume">Продолжить</button><button class="btn mint" data-act="restart">Начать заново</button>
+    <button class="btn ghost" data-act="map">На карту</button><button class="btn ghost" data-act="mus">${Music.on ? 'Музыка: включена' : 'Музыка: выключена'}</button>
+    <button class="btn ghost" data-act="snd">${Sfx.on ? 'Звуки: включены' : 'Звуки: выключены'}</button></div>
+    <p class="mnote">${used ? 'Выход или перезапуск потратит 1 жизнь' : ''}</p>`, {
+      resume:closeModal,
+      restart:() => { const n = G.n; closeModal(); if (used) failLevel(); startLevelFlow(n); },
+      map:() => { closeModal(); if (used) failLevel(); goMap(); },
+      snd:() => { Sfx.setOn(!Sfx.on); openPause(); },
+      mus:() => { Music.setOn(!Music.on); openPause(); } });
+}
+function showNoLives(retry){
+  const upd = () => { const el = $('#nlT'); if (el) el.textContent = fmtTime(nextLifeIn()); };
+  openModal(`<h2 class="mtitle">Жизни закончились</h2><div class="luna-mini">${FOX_SVG}</div>
+    <p class="mtext">«Даже хранительницам нужен отдых. Новая жизнь через <b id="nlT"></b>»</p>
+    <div class="mbtns"><button class="btn gold" data-act="ad">${ICON.play} Жизнь за рекламу</button><button class="btn ghost" data-act="ok">Подождать</button></div>`, {
+      ad:() => showRewarded(() => { Save.data.lives += 1; Save.save(); closeModal(); updateMapTop(); if (retry) retry(); }),
+      ok:() => { closeModal(); if (screen === 'game') goMap(); } });
+  upd(); const iv = setInterval(() => { if (!$('#nlT')) return clearInterval(iv); upd(); }, 1000);
+}
+function openLevelPreview(n){
+  const L = LEVELS[n - 1], st = Save.data.stars[n] || 0;
+  openModal(`<div class="ribbon">Уровень ${n}</div><h2 class="mtitle" style="font-size:30px">${CHAPTERS[chapterOf(n)].name}</h2>
+    <div class="pstars">${starsRow(st)}</div><div class="pgoals">${L.goals.map(goalDesc).join('')}</div>
+    <p class="mtext">Ходов: <b>${L.m}</b>${Save.data.best[n] ? ' · Рекорд: ' + Save.data.best[n] : ''}</p>
+    <div class="mbtns"><button class="btn" data-act="play">Играть</button><button class="btn ghost" data-act="close">Закрыть</button></div>`,
+    { play:() => { closeModal(); startLevelFlow(n); }, close:closeModal });
+}
+function offerBooster(kind){
+  const name = kind === 'wand' ? 'Лунный жезл' : 'Ветерок';
+  openModal(`<h2 class="mtitle" style="font-size:32px">${name}</h2><div class="rewards"><div>${kind === 'wand' ? ICON.wand : ICON.wind}<b>+1</b></div></div>
+    <p class="mtext">Волшебство закончилось. Посмотреть рекламу и получить ещё одно?</p>
+    <div class="mbtns"><button class="btn gold" data-act="ad">${ICON.play} Получить</button><button class="btn ghost" data-act="close">Не сейчас</button></div>`,
+    { ad:() => showRewarded(() => { Save.data[kind]++; Save.save(); closeModal(); updateBoosters(); }), close:closeModal });
+}
+function showEnding(){
+  goMap();
+  openModal(`<div class="luna-mini">${FOX_SVG}</div><h2 class="mtitle">Сад Снов цветёт!</h2>
+    <p class="mtext">Бабушка Вера вернулась, Тимур снова видит сад, Тень стала ночью, в которую загадывают желания, а у сада появилась новая хранительница — Алиса.</p>
+    <p class="mtext">Спасибо, что прошла эту историю! Возвращайся собрать все звёзды.</p>
+    <div class="mbtns"><button class="btn" data-act="g">В сад</button><button class="btn ghost" data-act="close">На карту</button></div>`,
+    { g:() => { closeModal(); goGarden(); }, close:closeModal });
+}
+
+/* ---------- Ежедневный подарок ---------- */
+const giftAvailable = () => Save.data.giftDay !== todayStr();
+let giftShown = false;
+function openGift(){
+  if (!giftAvailable()){ toast('Следующий подарок будет завтра'); return; }
+  openModal(`<div class="giftbox">${GIFT_BIG}</div><h2 class="mtitle">Подарок от Луны</h2>
+    <p class="mtext">«Нашла кое-что под лунным кустом. Держи, это тебе!»</p>
+    <div class="rewards"><div>${ICON.wand}<b>+1</b></div><div>${ICON.wind}<b>+1</b></div><div>${ICON.heart}<b>все жизни</b></div></div>
+    <div class="mbtns"><button class="btn gold" data-act="double">${ICON.play} Удвоить за рекламу</button><button class="btn" data-act="take">Забрать</button></div>`,
+    { take:() => claimGift(1), double:() => showRewarded(() => claimGift(2)) });
+}
+function claimGift(m){
+  const s = Save.data; s.giftDay = todayStr(); s.wand += m; s.wind += m; tickLives();
+  if (s.lives < MAX_LIVES){ s.lives = MAX_LIVES; s.lifeTs = Date.now(); }
+  Save.save(); closeModal(); Sfx.bonus(); toast(m > 1 ? 'Подарок удвоен: +2 жезла и +2 ветерка!' : 'Подарок получен!'); updateMapTop();
+}
+
+/* ---------- Диалоги визуальной новеллы ---------- */
+function portraitHTML(who){ const ch = CHARS[who];
+  if (ch.svg === 'fox') return FOX_SVG; if (ch.svg === 'shadow') return SHADOW_SVG;
+  return `<div class="ava" style="background:radial-gradient(circle at 35% 30%,${ch.col[0]},${ch.col[1]})"><span>${ch.init}</span></div>`; }
+function playDialog(lines){
+  return new Promise(resolve => {
+    const ov = $('#dialog'), port = $('#dlgPortrait'), name = $('#dlgName'), text = $('#dlgText');
+    const wasPaused = paused; paused = true;
+    let i = -1, typing = null, full = '', lastWho = null;
+    const finish = () => { if (typing) clearInterval(typing); ov.classList.remove('show'); ov.onclick = null; $('#dlgSkip').onclick = null; paused = wasPaused; resolve(); };
+    const next = () => {
+      if (typing){ clearInterval(typing); typing = null; text.textContent = full; return; }
+      i++; if (i >= lines.length){ finish(); return; }
+      const L = lines[i], ch = CHARS[L.who];
+      if (L.who !== lastWho){ port.innerHTML = portraitHTML(L.who); port.className = 'dlg-portrait ' + (ch.side || 'right'); void port.offsetWidth; port.classList.add('in'); lastWho = L.who; }
+      name.textContent = ch.name; full = L.text; let k = 0; text.textContent = '';
+      typing = setInterval(() => { k += 2; text.textContent = full.slice(0, k); if (k >= full.length){ clearInterval(typing); typing = null; } }, 26);
+      Sfx.click();
+    };
+    ov.onclick = next; $('#dlgSkip').onclick = e => { e.stopPropagation(); finish(); };
+    ov.classList.add('show'); next();
+  });
+}
+
+/* ---------- Карта уровней: извилистая тропинка с цветами ---------- */
+function renderMap(){
+  const inner = $('#mapInner'), W = inner.clientWidth || 360, SP = 96, TOP = 130, BOT = 130, NL = LEVELS.length;
+  const H = TOP + BOT + (NL - 1) * SP; inner.style.height = H + 'px';
+  const P = n => ({ x:Math.round(W / 2 + Math.sin(n * .85) * W * .26), y:H - BOT - (n - 1) * SP });
+  const pts = []; for (let n = 0; n <= NL + 1; n++) pts.push(P(n));
+  let d = `M${pts[0].x} ${pts[0].y + 40}`;
+  for (let i = 0; i <= NL; i++){ const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(NL + 1, i + 2)];
+    d += ` C${(p1.x + (p2.x - p0.x) / 6).toFixed(1)} ${(p1.y + (p2.y - p0.y) / 6).toFixed(1)} ${(p2.x - (p3.x - p1.x) / 6).toFixed(1)} ${(p2.y - (p3.y - p1.y) / 6).toFixed(1)} ${p2.x} ${p2.y}`; }
+  let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>
+    <g id="fl"><circle cx="0" cy="-6" r="5"/><circle cx="5.7" cy="-1.9" r="5"/><circle cx="3.5" cy="4.9" r="5"/><circle cx="-3.5" cy="4.9" r="5"/><circle cx="-5.7" cy="-1.9" r="5"/><circle r="3.3" fill="#ffe28a"/></g>
+    <path id="lf" d="M0 0 q6 -8 14 -4 q-6 8 -14 4z"/></defs>`;
+  // Цветные полосы глав
+  CHAPTERS.forEach((ch, i) => { const yb = i === 0 ? H : (P(i * 10).y + P(i * 10 + 1).y) / 2, yt = i === CHAPTERS.length - 1 ? 0 : (P(i * 10 + 10).y + P(i * 10 + 11).y) / 2;
+    svg += `<rect x="0" y="${yt}" width="${W}" height="${yb - yt}" fill="${ch.col}" opacity=".16"/>`; });
+  svg += `<path d="${d}" stroke="rgba(255,236,214,.16)" stroke-width="34" fill="none" stroke-linecap="round"/>`
+       + `<path d="${d}" stroke="rgba(255,236,214,.55)" stroke-width="3" fill="none" stroke-dasharray="2 12" stroke-linecap="round"/>`;
+  // Цветочки вдоль тропинки (псевдослучайно, чтобы карта не «прыгала»)
+  let seed = 7; const sr = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const FC = ['#ffb3cc','#cbb8ff','#a9f1da','#ffc9ad','#ffe08a','#f7b6cb'];
+  for (let n = 1; n <= NL; n++) for (let k = 0; k < 3; k++){
+    const side = k % 2 ? 1 : -1, fx = P(n).x + side * (46 + sr() * 80), fy = P(n).y + (sr() - .5) * 80;
+    if (fx < 12 || fx > W - 12) continue;
+    if (sr() < .35) svg += `<use href="#lf" transform="translate(${fx.toFixed(1)} ${fy.toFixed(1)}) rotate(${(sr() * 360) | 0}) scale(${(.8 + sr()).toFixed(2)})" fill="#7ad39b" opacity=".6"/>`;
+    else svg += `<use href="#fl" transform="translate(${fx.toFixed(1)} ${fy.toFixed(1)}) scale(${(.55 + sr() * .6).toFixed(2)})" fill="${FC[(sr() * FC.length) | 0]}" opacity=".8"/>`;
+  }
+  svg += '</svg>';
+  // Узлы уровней
+  const cur = currentLevel(); let html = '';
+  for (let n = 1; n <= NL; n++){ const p = P(n), st = Save.data.stars[n] || 0, un = isUnlocked(n);
+    const cls = !un ? 'lock' : st ? 'done' : 'cur';
+    html += `<button class="node ${cls}" style="left:${p.x}px;top:${p.y}px" data-n="${n}">${un ? n : ICON.lock}${st ? `<span class="nst">${starsRow(st)}</span>` : ''}</button>`; }
+  // Таблички глав
+  CHAPTERS.forEach((ch, i) => { const y = i === 0 ? H - BOT + 70 : (P(i * 10).y + P(i * 10 + 1).y) / 2;
+    const locked = ch.gate && !Save.data.garden.includes(ch.gate), pl = GARDEN.find(g => g.id === ch.gate);
+    html += `<div class="chap glass" style="top:${y}px" ${locked ? 'data-garden="1"' : ''}><div class="cn">Глава ${i + 1}</div><div class="ct">${ch.name}</div>
+      ${locked ? `<div class="gate">${ICON.lock}Восстанови в саду: ${pl.name}</div>` : ''}</div>`; });
+  const cp = P(cur);
+  html += `<div class="me" style="left:${cp.x}px;top:${cp.y}px">${FOX_SVG}</div>`;
+  inner.innerHTML = svg + html;
+  const sc = $('#mapScroll'); sc.scrollTop = cp.y - sc.clientHeight * .6;
+}
+function updateMapTop(){
+  tickLives(); const s = Save.data;
+  $('#livesNum').textContent = s.lives; $('#livesTimer').textContent = s.lives < MAX_LIVES ? fmtTime(nextLifeIn()) : '';
+  $('#starsNum').textContent = totalStars();
+  $('#giftBtn').classList.toggle('glow', giftAvailable());
+  const canRestore = GARDEN.some(p => !s.garden.includes(p.id) && s.stars[p.after] && freeStars() >= p.cost);
+  $('#gardenBtn').classList.toggle('glow', canRestore);
+}
+function goMap(){
+  closeModal(); G = null; resetRuntime(); gameplayStop();
+  show('map'); BG.set('night'); renderMap(); updateMapTop();
+  if (giftAvailable() && !giftShown && Save.data.stars[1]){ giftShown = true; setTimeout(() => { if (screen === 'map' && !$('#modal').classList.contains('show')) openGift(); }, 500); }
+}
+
+/* ---------- Сад: восстановление мест за звёзды ---------- */
+function renderGarden(){
+  $('#gStars').textContent = freeStars();
+  GARDEN.forEach(pl => { const el = document.getElementById('gp-' + pl.id), on = Save.data.garden.includes(pl.id);
+    if (on){ el.removeAttribute('filter'); el.classList.add('on'); el.classList.remove('off'); }
+    else { el.setAttribute('filter', 'url(#wither)'); el.classList.remove('on'); el.classList.add('off'); } });
+  $('#places').innerHTML = GARDEN.map(pl => {
+    const on = Save.data.garden.includes(pl.id), avail = !!Save.data.stars[pl.after];
+    let right;
+    if (on) right = `<div class="ok">${ICON.flower}Цветёт</div>`;
+    else if (!avail) right = `<div class="ok" style="color:var(--muted)">${ICON.lock}ур. ${pl.after}</div>`;
+    else right = `<button class="btn ${freeStars() >= pl.cost ? 'gold' : 'ghost'}" data-place="${pl.id}">${ICON.star}${pl.cost}</button>`;
+    return `<div class="place glass ${!on && !avail ? 'locked' : ''}" data-place="${on ? pl.id : ''}"><div class="pi"><b>${pl.name}</b><small>${on ? 'Нажми, чтобы перечитать историю' : pl.desc}${pl.opens && !on ? ` · откроет главу ${pl.opens}` : ''}</small></div>${right}</div>`;
+  }).join('');
+}
+function sparkleBurst(el){
+  const box = $('#gScene').getBoundingClientRect(), r = el.getBoundingClientRect();
+  const cx = r.left + r.width / 2 - box.left, cy = r.top + r.height / 2 - box.top;
+  for (let i = 0; i < 26; i++){ const s = document.createElement('span'); s.className = 'spark';
+    const a = Math.random() * 6.28, dist = rnd(30, 110);
+    s.style.left = cx + 'px'; s.style.top = cy + 'px'; s.style.setProperty('--dx', Math.cos(a) * dist + 'px'); s.style.setProperty('--dy', Math.sin(a) * dist + 'px');
+    s.style.animationDelay = rnd(0, .3) + 's'; $('#gScene').appendChild(s); setTimeout(() => s.remove(), 1600); }
+}
+async function restorePlace(id){
+  const pl = GARDEN.find(p => p.id === id); if (!pl) return;
+  if (Save.data.garden.includes(id)){ await playDialog(STORY[pl.story]); return; }
+  if (!Save.data.stars[pl.after]){ toast(`Откроется после уровня ${pl.after}`); return; }
+  if (freeStars() < pl.cost){ toast('Не хватает звёзд — перепройди уровни на 3 звезды!'); return; }
+  Save.data.garden.push(id); Save.save();
+  const el = document.getElementById('gp-' + id);
+  el.removeAttribute('filter'); el.classList.remove('off'); el.classList.add('on', 'bloom');
+  Sfx.bloom(); sparkleBurst(el); renderGarden();
+  $('#gScene').scrollIntoView({ behavior:'smooth', block:'start' });
+  await new Promise(r => setTimeout(r, 1500)); el.classList.remove('bloom');
+  await playDialog(STORY[pl.story]);
+  if (pl.opens) toast(`Открыта глава ${pl.opens}: «${CHAPTERS[pl.opens - 1].name}»!`);
+}
+function goGarden(){ closeModal(); G = null; resetRuntime(); show('garden'); BG.set('night'); renderGarden(); }
+
+/* =========================================================
+   10. ГЛАВНЫЙ ЦИКЛ И ЗАПУСК
+   ========================================================= */
+let lastT = 0;
+function frame(now){
+  const dt = Math.min(.05, (now - lastT) / 1000 || 0); lastT = now;
+  BG.update(dt); BG.draw();
+  if (screen === 'game' && G && SPR.boardBg){
+    if (!paused){ gameTime += dt; gameUpdate(dt); }
+    gameDraw();
+  }
+  requestAnimationFrame(frame);
+}
+
+function bindUI(){
+  // Иконки в кнопках
+  $$('.hi').forEach(e => e.innerHTML = ICON.heart); $$('.si').forEach(e => e.innerHTML = ICON.star);
+  $('#giftBtn').innerHTML = ICON.gift; $('#pauseBtn').innerHTML = ICON.pause; $('#gardenBack').innerHTML = ICON.back;
+  $('#gardenBtn .fi').innerHTML = ICON.flower; $('#wandBtn .bi').innerHTML = ICON.wand; $('#windBtn .bi').innerHTML = ICON.wind;
+  $('#splashArt').innerHTML = SPLASH_SVG; updateSoundBtns();
+
+  $$('.snd').forEach(b => b.addEventListener('click', () => { Sfx.init(); Sfx.setOn(!Sfx.on); }));
+  $$('.mus').forEach(b => b.addEventListener('click', () => { Sfx.init(); Music.setOn(!Music.on); }));
+  $('#playBtn').addEventListener('click', async () => {
+    Sfx.init(); Sfx.click();
+    if (!Save.data.introDone){ await playDialog(STORY.intro); Save.data.introDone = true; Save.save(); startLevelFlow(1); }
+    else goMap();
+  });
+  $('#giftBtn').addEventListener('click', () => { Sfx.click(); openGift(); });
+  $('#gardenBtn').addEventListener('click', () => { Sfx.click(); goGarden(); });
+  $('#gardenBack').addEventListener('click', () => { Sfx.click(); goMap(); });
+  $('#pauseBtn').addEventListener('click', () => { Sfx.click(); openPause(); });
+  $('#mapInner').addEventListener('click', e => {
+    const nd = e.target.closest('.node');
+    if (nd){ const n = +nd.dataset.n; Sfx.click();
+      if (isUnlocked(n)) openLevelPreview(n);
+      else if ((n - 1) % 10 === 0 && Save.data.stars[n - 1]) { toast('Сначала восстанови место в саду'); }
+      else toast('Сначала пройди предыдущие уровни'); return; }
+    if (e.target.closest('[data-garden]')){ Sfx.click(); goGarden(); }
+  });
+  $('#places').addEventListener('click', e => { const b = e.target.closest('[data-place]'); if (b && b.dataset.place){ Sfx.click(); restorePlace(b.dataset.place); } });
+  $('#modal').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && modalHandlers[b.dataset.act]){ Sfx.click(); modalHandlers[b.dataset.act](); } });
+  $('#wandBtn').addEventListener('click', () => { if (!G || G.busy || G.over || paused) return; Sfx.click();
+    if (Save.data.wand <= 0){ offerBooster('wand'); return; }
+    G.hammer = !G.hammer; G.sel = null; updateBoosters(); if (G.hammer) toast('Коснись фишки, которую убрать'); });
+  $('#windBtn').addEventListener('click', async () => { if (!G || G.busy || G.over || paused) return; Sfx.click();
+    if (Save.data.wind <= 0){ offerBooster('wind'); return; }
+    Save.data.wind--; Save.save(); updateBoosters(); const g = G; g.busy = true; g.hammer = false; clearHint(); await shuffleBoard(); g.busy = false; g.idle = 0; });
+  bindBoardInput();
+
+  let rt = 0;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { BG.resize(); if (screen === 'game' && G) layoutBoard(); if (screen === 'map') renderMap(); }, 150); });
+  document.addEventListener('visibilitychange', () => { Sfx.pause(document.hidden); if (document.hidden && screen === 'game' && G && !G.over && !paused) openPause(); });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---- Хуки Android-оболочки ----
+  // Кнопка «Назад»: true — игра обработала нажатие сама, false — свернуть приложение.
+  window.onAndroidBack = () => {
+    if ($('#adFake').classList.contains('show')) return true;
+    if ($('#dialog').classList.contains('show')){ $('#dlgSkip').click(); return true; }
+    if ($('#modal').classList.contains('show')){
+      const h = modalHandlers;
+      if (h.resume) h.resume(); else if (h.close) h.close(); else if (h.ok) h.ok();
+      else if (h.take) h.take(); else if (h.map) h.map(); else closeModal();
+      return true;
+    }
+    if (screen === 'game'){ if (G && !G.over) openPause(); return true; }
+    if (screen === 'garden'){ goMap(); return true; }
+    return false;
+  };
+  window.onAndroidPause = () => { Sfx.pause(true); if (screen === 'game' && G && !G.over && !paused) openPause(); };
+  window.onAndroidResume = () => { Sfx.pause(false); };
+  setInterval(() => { if (screen === 'map') updateMapTop(); }, 1000);
+}
+
+async function boot(){
+  Save.load();
+  try { if (VK.isVK && await VK.init()) await VK.restore(Save); } catch(e){}
+  Sfx.on = Save.data.sound !== false; Music.on = Save.data.music !== false; tickLives(); initSDK();
+  bcan = $('#board'); bctx = bcan.getContext('2d');
+  BG.init(); BG.set('moon'); bindUI();
+  requestAnimationFrame(t => { lastT = t; requestAnimationFrame(frame); });
+  await loadArt();
+  try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch(e){}
+  $('#loading').textContent = ''; $('#playBtn').disabled = false;
+  const demo = new URLSearchParams(location.search).get('demo');
+  if (demo) runDemo(demo);
+}
+
+// Режим для скриншотов магазина: index.html?demo=map|game|garden|dialog|win.
+// Обычные игроки сюда не попадают (нужен параметр в адресе).
+async function runDemo(mode){
+  document.documentElement.classList.add('demo');
+  const s = Save.data; s.introDone = true; s.giftDay = todayStr(); s.lives = 5;
+  for (let i = 1; i <= 50; i++) s.seen['tip' + i] = 1;
+  for (let i = 1; i <= 14; i++) s.stars[i] = i % 4 === 0 ? 2 : 3;
+  s.garden = ['alley'];
+  if (mode === 'map'){ goMap(); return; }
+  if (mode === 'garden'){ for (let i = 15; i <= 31; i++) s.stars[i] = 3; s.garden = ['alley', 'pond', 'gazebo', 'grove']; goGarden(); return; }
+  if (mode === 'dialog'){ goMap(); playDialog([STORY.lv5[1]]); return; }
+  if (mode === 'game' || mode === 'win'){
+    startLevel(mode === 'win' ? 9 : 25);
+    for (let i = 0; i < 600 && !allSettled(); i++){ gameTime += 1 / 60; gameUpdate(1 / 60); }  // сразу «роняем» фишки
+    const g = G; g.busy = false; g.hand = null;
+    g.grid[2][2].special = 'rh'; g.grid[4][5].special = 'bomb'; g.grid[6][3].special = 'rainbow'; g.grid[6][3].type = RAINBOW;
+    g.moves = 17; g.score = 2460; updateHUD();
+    if (mode === 'win'){ g.score = 6380; g.over = true; showWin(); }
+  }
+}
+boot();
+
+// Отладочный доступ из консоли (можно удалить перед релизом)
+window.__game = { get G(){ return G; }, startLevel, trySwap, findHint, findGroups, isComboSwap, Save, LEVELS,
+  tick(steps){ for (let i = 0; i < steps; i++) if (G && !paused){ gameTime += 1 / 60; gameUpdate(1 / 60); } } };
+</script>
+</body>
+</html>
